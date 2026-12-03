@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg-deep: #05020d;
-      --bg-card: rgba(18, 10, 36, 0.8);
+      --bg-card: rgba(18, 10, 36, 0.82);
       --border-neon: rgba(168, 85, 247, 0.35);
       --border-bright: rgba(192, 132, 252, 0.75);
       --purple-main: #9333ea;
@@ -373,7 +373,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 1, 10, 0.8);
+      background: rgba(3, 1, 10, 0.82);
       backdrop-filter: blur(8px);
       display: none;
       align-items: center;
@@ -588,7 +588,11 @@
         ]
       };
 
-      let isAdmin = sessionStorage.getItem("pb17_admin") === "1";
+      let isAdmin = false;
+      try {
+        isAdmin = sessionStorage.getItem("pb17_admin") === "1";
+      } catch (e) {}
+
       let selectedDate = new Date();
       let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
       let selectedSubject = subjects[0];
@@ -682,7 +686,7 @@
       authBtn.addEventListener("click", function () {
         if (isAdmin) {
           isAdmin = false;
-          sessionStorage.removeItem("pb17_admin");
+          try { sessionStorage.removeItem("pb17_admin"); } catch (e) {}
           updateAdminUI();
           renderAll();
         } else {
@@ -700,7 +704,7 @@
       function checkPin() {
         if (pinInput.value.trim() === ADMIN_PIN) {
           isAdmin = true;
-          sessionStorage.setItem("pb17_admin", "1");
+          try { sessionStorage.setItem("pb17_admin", "1"); } catch (e) {}
           pinModal.classList.remove("open");
           updateAdminUI();
           renderAll();
@@ -813,7 +817,8 @@
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
         const names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
         const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):
-" + (names.length ? names.join("\n") : "Не назначены");
+" + (names.length ? names.join("
+") : "Не назначены");
         if (navigator.clipboard) navigator.clipboard.writeText(text);
         const btn = document.getElementById("copyDutyBtn");
         btn.textContent = "✓ Скопировано!";

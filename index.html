@@ -545,11 +545,8 @@
 
   <script>
     (function () {
-      const CLOUD_ENDPOINTS = [
-        "https://jsonblob.com/api/jsonBlob/019ae9d2-7f1a-7c00-8000-pb17journal01",
-        "https://api.npoint.io/pb17journal22021981"
-      ];
-      const KV_URL = "https://kvdb.io/A9xK7mP2vL8qR4wN1zT6yB/pb17_journal_v1";
+      const SUPABASE_URL = "https://jgghivzrvfepnlqzfwfr.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_EufSsBZIjoLZzaVDS-8D9Q_pQl1XIOA";
       const ADMIN_PIN = "22021981";
 
       const students = [
@@ -579,21 +576,7 @@
         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
       ];
 
-      function getLocalCache() {
-        try {
-          const raw = localStorage.getItem("pb17_cloud_cache");
-          if (raw) return JSON.parse(raw);
-        } catch (e) {}
-        return null;
-      }
-
-      function setLocalCache(obj) {
-        try {
-          localStorage.setItem("pb17_cloud_cache", JSON.stringify(obj));
-        } catch (e) {}
-      }
-
-      let state = getLocalCache() || {
+      let state = {
         attendance: {},
         duty: [0, 1],
         announcements: [
@@ -604,6 +587,14 @@
           }
         ]
       };
+
+      try {
+        const cached = localStorage.getItem("pb17_state_cache");
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && typeof parsed === "object") state = Object.assign(state, parsed);
+        }
+      } catch (e) {}
 
       let isAdmin = sessionStorage.getItem("pb17_admin") === "1";
       let selectedDate = new Date();
@@ -625,18 +616,19 @@
       async function loadFromCloud() {
         if (isSaving) return;
         try {
-          const res = await fetch(KV_URL + "?t=" + Date.now(), { cache: "no-store" });
-          if (res.status === 404) {
-            await saveToCloud(true);
-            return;
-          }
+          const res = await fetch(SUPABASE_URL + "/rest/v1/journal?id=eq.main&select=data", {
+            headers: {
+              "apikey": SUPABASE_KEY
+            }
+          });
           if (!res.ok) throw new Error("HTTP " + res.status);
-          const d = await res.json();
-          if (d && typeof d === "object") {
+          const rows = await res.json();
+          if (rows && rows.length > 0 && rows[0].data) {
+            const d = rows[0].data;
             if (d.attendance) state.attendance = d.attendance;
             if (Array.isArray(d.duty)) state.duty = d.duty;
             if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
-            setLocalCache(state);
+            try { localStorage.setItem("pb17_state_cache", JSON.stringify(state)); } catch (e) {}
           }
           syncStatus.textContent = "🟢 Онлайн-синхронизация";
           renderAll();
@@ -645,15 +637,19 @@
         }
       }
 
-      async function saveToCloud(silent) {
-        setLocalCache(state);
+      async function saveToCloud() {
+        try { localStorage.setItem("pb17_state_cache", JSON.stringify(state)); } catch (e) {}
         isSaving = true;
-        if (!silent) syncStatus.textContent = "⏳ Сохранение в облако...";
+        syncStatus.textContent = "⏳ Сохранение в облако...";
         try {
-          const res = await fetch(KV_URL, {
+          const res = await fetch(SUPABASE_URL + "/rest/v1/journal", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(state)
+            headers: {
+              "apikey": SUPABASE_KEY,
+              "Content-Type": "application/json",
+              "Prefer": "resolution=merge-duplicates,return=minimal"
+            },
+            body: JSON.stringify({ id: "main", data: state })
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
           syncStatus.textContent = "🟢 Онлайн-синхронизация";
@@ -750,7 +746,7 @@
         document.getElementById("annText").value = "";
         announcementForm.classList.remove("open");
         renderAnnouncements();
-        saveToCloud(false);
+        saveToCloud();
       });
 
       function renderAnnouncements() {
@@ -758,12 +754,13 @@
         state.announcements.forEach(function (item) {
           const div = document.createElement("div");
           div.className = "announcement-item";
-          div.innerHTML =
-            '<div>' +
-              '<h3>' + escapeHtml(item.title) + '</h3>' +
-              '<p>' + escapeHtml(item.text) + '</p>' +
-            '</div>' +
-            '<button type="button" class="btn-ghost staff-only" data-del="' + item.id + '" style="padding:5px 10px; font-size:12px;">Удалить</button>';
+          div.innerHTML = `
+            <div>
+              <h3>${escapeHtml(item.title)}</h3>
+              <p>${escapeHtml(item.text)}</p>
+            </div>
+            <button type="button" class="btn-ghost staff-only" data-del="${item.id}" style="padding:5px 10px; font-size:12px;">Удалить</button>
+          `;
           announcementsList.appendChild(div);
         });
 
@@ -773,7 +770,7 @@
             const id = Number(btn.getAttribute("data-del"));
             state.announcements = state.announcements.filter(function (a) { return a.id !== id; });
             renderAnnouncements();
-            saveToCloud(false);
+            saveToCloud();
           });
         });
       }
@@ -805,7 +802,7 @@
               state.duty.push(idx);
             }
             renderDuty();
-            saveToCloud(false);
+            saveToCloud();
           });
           dutyGrid.appendChild(btn);
         });
@@ -818,7 +815,7 @@
         const next2 = (last + 2) % students.length;
         state.duty = [next1, next2];
         renderDuty();
-        saveToCloud(false);
+        saveToCloud();
       });
 
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
@@ -957,17 +954,18 @@
           else u++;
 
           const tr = document.createElement("tr");
-          tr.innerHTML =
-            '<td class="col-num">' + (idx + 1) + '.</td>' +
-            '<td class="col-name">' + surname + '</td>' +
-            '<td class="col-status"><span class="status-badge ' + statusLabels[st].cls + '">' + statusLabels[st].text + '</span></td>';
+          tr.innerHTML = `
+            <td class="col-num">${idx + 1}.</td>
+            <td class="col-name">${surname}</td>
+            <td class="col-status"><span class="status-badge ${statusLabels[st].cls}">${statusLabels[st].text}</span></td>
+          `;
 
           tr.addEventListener("click", function () {
             if (!isAdmin) return;
             statuses[idx] = (st + 1) % 3;
             state.attendance[getRecordKey()] = statuses;
             renderTable();
-            saveToCloud(false);
+            saveToCloud();
           });
 
           studentsTableBody.appendChild(tr);
@@ -982,7 +980,7 @@
         if (!isAdmin) return;
         state.attendance[getRecordKey()] = new Array(students.length).fill(0);
         renderTable();
-        saveToCloud(false);
+        saveToCloud();
       });
 
       document.getElementById("copyReportBtn").addEventListener("click", function () {

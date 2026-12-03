@@ -76,7 +76,7 @@
     .sync-group {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .sync-pill {
@@ -92,22 +92,24 @@
       color: #e9d5ff;
     }
 
-    .refresh-btn {
+    .btn-refresh {
       background: rgba(15, 8, 32, 0.85);
       border: 1px solid var(--border-neon);
       color: #e9d5ff;
       width: 32px;
       height: 32px;
-      border-radius: 999px;
-      font-size: 14px;
+      border-radius: 50%;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s ease;
+      font-size: 14px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
 
-    .refresh-btn:hover { border-color: var(--border-bright); background: rgba(147, 51, 234, 0.3); }
+    .btn-refresh:hover { border-color: var(--border-bright); }
+    .btn-refresh.spin { animation: spinOnce 0.5s linear; }
+    @keyframes spinOnce { 100% { transform: rotate(360deg); } }
 
     header {
       text-align: center;
@@ -447,7 +449,7 @@
     <div class="top-bar">
       <div class="sync-group">
         <div class="sync-pill" id="syncStatus">🟡 Подключение...</div>
-        <button type="button" class="refresh-btn" id="manualSyncBtn" title="Обновить данные сейчас">🔄</button>
+        <button type="button" class="btn-refresh" id="manualRefreshBtn" title="Обновить данные сейчас">🔄</button>
       </div>
       <button type="button" class="btn-ghost" id="authBtn">🔒 Войти как староста</button>
     </div>
@@ -571,11 +573,11 @@
 
   <script>
     (function () {
-      var CLOUD_URL = "https://kvdb.io/A2x8vKp9mQ7wR4tL6nJ3yB/pb17_journal_v2";
-      var ADMIN_PIN = "22021981";
-      var LOCAL_KEY = "pb17_journal_backup_v2";
+      const CLOUD_URL = "https://kvdb.io/A9x7kLmP2qR8vN4wZ6tB1y/pb17_journal_v2";
+      const LOCAL_KEY = "pb17_journal_backup_v2";
+      const ADMIN_PIN = "22021981";
 
-      var students = [
+      const students = [
         "Анисимов", "Атабекян", "Атабекян", "Батылин", "Ванин",
         "Евсеенков", "Евсеенков", "Еськов", "Жарких", "Зиновьев",
         "Каплин", "Капранов", "Комарицких", "Кучкин", "Лободов",
@@ -585,7 +587,7 @@
         "Чаплыгин", "Чопов", "Юматов"
       ];
 
-      var subjects = [
+      const subjects = [
         "Русский язык",
         "Математика",
         "Информатика",
@@ -597,12 +599,12 @@
         "Основы исследовательской проектной деятельности"
       ];
 
-      var monthsRu = [
+      const monthsRu = [
         "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
       ];
 
-      var state = {
+      let state = {
         updatedAt: 0,
         attendance: {},
         duty: [0, 1],
@@ -616,105 +618,97 @@
       };
 
       try {
-        var savedLocal = localStorage.getItem(LOCAL_KEY);
-        if (savedLocal) {
-          var parsed = JSON.parse(savedLocal);
-          if (parsed && parsed.attendance) state = parsed;
+        const cached = localStorage.getItem(LOCAL_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && typeof parsed === "object") state = Object.assign(state, parsed);
         }
       } catch (e) {}
 
-      var isAdmin = false;
-      try {
-        isAdmin = sessionStorage.getItem("pb17_admin") === "1";
-      } catch (e) {}
+      let isAdmin = sessionStorage.getItem("pb17_admin") === "1";
+      let selectedDate = new Date();
+      let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      let selectedSubject = subjects[0];
+      let isSaving = false;
 
-      var selectedDate = new Date();
-      var viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-      var selectedSubject = subjects[0];
-      var isSaving = false;
-
-      var syncStatus = document.getElementById("syncStatus");
-
-      function saveLocalBackup() {
-        try {
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-        } catch (e) {}
-      }
+      const syncStatus = document.getElementById("syncStatus");
+      const refreshBtn = document.getElementById("manualRefreshBtn");
 
       function updateAdminUI() {
         document.body.classList.toggle("is-admin", isAdmin);
-        var authBtn = document.getElementById("authBtn");
+        const authBtn = document.getElementById("authBtn");
         authBtn.textContent = isAdmin ? "🔓 Режим старосты (Выйти)" : "🔒 Войти как староста";
         document.getElementById("dutyHint").textContent = isAdmin
           ? "Нажмите на фамилию, чтобы назначить или снять дежурного"
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      function loadFromCloud(forceNotify) {
-        if (isSaving) return;
-        var url = CLOUD_URL + "?t=" + Date.now();
-        fetch(url, { cache: "no-store" })
-          .then(function (res) {
-            if (res.status === 404) {
-              syncStatus.textContent = "🟢 Онлайн-синхронизация";
-              return null;
-            }
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            return res.text();
-          })
-          .then(function (txt) {
-            if (txt) {
-              var d = JSON.parse(txt);
-              if (d && (!d.updatedAt || d.updatedAt >= (state.updatedAt || 0))) {
-                if (d.updatedAt) state.updatedAt = d.updatedAt;
-                if (d.attendance) state.attendance = d.attendance;
-                if (Array.isArray(d.duty)) state.duty = d.duty;
-                if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
-                saveLocalBackup();
-                renderAll();
-              }
-            }
-            syncStatus.textContent = forceNotify ? "🟢 Обновлено!" : "🟢 Онлайн-синхронизация";
-            if (forceNotify) {
-              setTimeout(function () {
-                syncStatus.textContent = "🟢 Онлайн-синхронизация";
-              }, 1200);
-            }
-          })
-          .catch(function () {
-            syncStatus.textContent = "🟡 Сохранено локально";
-          });
+      function saveLocal() {
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
       }
 
-      function saveToCloud() {
+      async function loadFromCloud(manual) {
+        if (isSaving) return;
+        if (manual) {
+          refreshBtn.classList.remove("spin");
+          void refreshBtn.offsetWidth;
+          refreshBtn.classList.add("spin");
+        }
+        try {
+          const noCacheUrl = CLOUD_URL + "?t=" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+          const res = await fetch(noCacheUrl, {
+            method: "GET",
+            cache: "no-store"
+          });
+          if (res.status === 404) {
+            await saveToCloud();
+            return;
+          }
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const d = await res.json();
+          if (d && typeof d === "object") {
+            const remoteTime = Number(d.updatedAt || 0);
+            if (remoteTime >= Number(state.updatedAt || 0) || manual) {
+              state.updatedAt = remoteTime;
+              if (d.attendance) state.attendance = d.attendance;
+              if (Array.isArray(d.duty)) state.duty = d.duty;
+              if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
+              saveLocal();
+              renderAll();
+            }
+          }
+          syncStatus.textContent = "🟢 Онлайн-синхронизация";
+        } catch (err) {
+          syncStatus.textContent = "🟡 Сохранено локально";
+        }
+      }
+
+      async function saveToCloud() {
         state.updatedAt = Date.now();
-        saveLocalBackup();
+        saveLocal();
         isSaving = true;
         syncStatus.textContent = "⏳ Сохранение...";
-        fetch(CLOUD_URL + "?t=" + Date.now(), {
-          method: "POST",
-          cache: "no-store",
-          body: JSON.stringify(state)
-        })
-          .then(function (res) {
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            syncStatus.textContent = "🟢 Онлайн-синхронизация";
-          })
-          .catch(function () {
-            syncStatus.textContent = "🟡 Сохранено локально";
-          })
-          .finally(function () {
-            isSaving = false;
+        try {
+          const res = await fetch(CLOUD_URL + "?t=" + Date.now(), {
+            method: "POST",
+            cache: "no-store",
+            body: JSON.stringify(state)
           });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          syncStatus.textContent = "🟢 Онлайн-синхронизация";
+        } catch (err) {
+          syncStatus.textContent = "🟡 Сохранено локально";
+        } finally {
+          isSaving = false;
+        }
       }
 
-      document.getElementById("manualSyncBtn").addEventListener("click", function () {
-        syncStatus.textContent = "⏳ Проверка...";
+      refreshBtn.addEventListener("click", function () {
         loadFromCloud(true);
       });
 
       document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) loadFromCloud(false);
+        if (!document.hidden) loadFromCloud(true);
       });
 
       function formatDate(d) {
@@ -728,7 +722,7 @@
       }
 
       function getCurrentStatuses() {
-        var key = getRecordKey();
+        const key = getRecordKey();
         if (!state.attendance[key]) {
           state.attendance[key] = new Array(students.length).fill(0);
         }
@@ -739,15 +733,15 @@
         return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       }
 
-      var authBtn = document.getElementById("authBtn");
-      var pinModal = document.getElementById("pinModal");
-      var pinInput = document.getElementById("pinInput");
-      var pinError = document.getElementById("pinError");
+      const authBtn = document.getElementById("authBtn");
+      const pinModal = document.getElementById("pinModal");
+      const pinInput = document.getElementById("pinInput");
+      const pinError = document.getElementById("pinError");
 
       authBtn.addEventListener("click", function () {
         if (isAdmin) {
           isAdmin = false;
-          try { sessionStorage.removeItem("pb17_admin"); } catch (e) {}
+          sessionStorage.removeItem("pb17_admin");
           updateAdminUI();
           renderAll();
         } else {
@@ -765,7 +759,7 @@
       function checkPin() {
         if (pinInput.value.trim() === ADMIN_PIN) {
           isAdmin = true;
-          try { sessionStorage.setItem("pb17_admin", "1"); } catch (e) {}
+          sessionStorage.setItem("pb17_admin", "1");
           pinModal.classList.remove("open");
           updateAdminUI();
           renderAll();
@@ -777,9 +771,9 @@
       document.getElementById("submitPinBtn").addEventListener("click", checkPin);
       pinInput.addEventListener("keydown", function (e) { if (e.key === "Enter") checkPin(); });
 
-      var toggleFormBtn = document.getElementById("toggleFormBtn");
-      var announcementForm = document.getElementById("announcementForm");
-      var announcementsList = document.getElementById("announcementsList");
+      const toggleFormBtn = document.getElementById("toggleFormBtn");
+      const announcementForm = document.getElementById("announcementForm");
+      const announcementsList = document.getElementById("announcementsList");
 
       toggleFormBtn.addEventListener("click", function () {
         announcementForm.classList.toggle("open");
@@ -791,8 +785,8 @@
 
       document.getElementById("publishAnnBtn").addEventListener("click", function () {
         if (!isAdmin) return;
-        var title = document.getElementById("annTitle").value.trim();
-        var text = document.getElementById("annText").value.trim();
+        const title = document.getElementById("annTitle").value.trim();
+        const text = document.getElementById("annText").value.trim();
         if (!title && !text) return;
         state.announcements.unshift({
           id: Date.now(),
@@ -809,18 +803,21 @@
       function renderAnnouncements() {
         announcementsList.innerHTML = "";
         state.announcements.forEach(function (item) {
-          var div = document.createElement("div");
+          const div = document.createElement("div");
           div.className = "announcement-item";
           div.innerHTML =
-            "<div><h3>" + escapeHtml(item.title) + "</h3><p>" + escapeHtml(item.text) + "</p></div>" +
-            "<button type="button" class="btn-ghost staff-only" data-del="" + item.id + "" style="padding:5px 10px; font-size:12px;">Удалить</button>";
+            "<div>" +
+              "<h3>" + escapeHtml(item.title) + "</h3>" +
+              "<p>" + escapeHtml(item.text) + "</p>" +
+            "</div>" +
+            "<button type=\"button\" class=\"btn-ghost staff-only\" data-del=\"" + item.id + "\" style=\"padding:5px 10px; font-size:12px;\">Удалить</button>";
           announcementsList.appendChild(div);
         });
 
         announcementsList.querySelectorAll("[data-del]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             if (!isAdmin) return;
-            var id = Number(btn.getAttribute("data-del"));
+            const id = Number(btn.getAttribute("data-del"));
             state.announcements = state.announcements.filter(function (a) { return a.id !== id; });
             renderAnnouncements();
             saveToCloud();
@@ -828,28 +825,28 @@
         });
       }
 
-      var dutyToggle = document.getElementById("dutyToggle");
-      var dutyBody = document.getElementById("dutyBody");
-      var dutyGrid = document.getElementById("dutyGrid");
-      var dutyHeaderTitle = document.getElementById("dutyHeaderTitle");
+      const dutyToggle = document.getElementById("dutyToggle");
+      const dutyBody = document.getElementById("dutyBody");
+      const dutyGrid = document.getElementById("dutyGrid");
+      const dutyHeaderTitle = document.getElementById("dutyHeaderTitle");
 
       dutyToggle.addEventListener("click", function () {
-        var opened = dutyBody.classList.toggle("open");
+        const opened = dutyBody.classList.toggle("open");
         dutyToggle.classList.toggle("active", opened);
       });
 
       function renderDuty() {
-        var names = state.duty.map(function (i) { return students[i]; }).filter(Boolean);
+        const names = state.duty.map(function (i) { return students[i]; }).filter(Boolean);
         dutyHeaderTitle.textContent = "🧹 Дежурство по группе: " + (names.length ? names.join(", ") : "не выбраны");
 
         dutyGrid.innerHTML = "";
         students.forEach(function (surname, idx) {
-          var btn = document.createElement("div");
-          btn.className = "duty-chip" + (state.duty.indexOf(idx) !== -1 ? " active" : "");
+          const btn = document.createElement("div");
+          btn.className = "duty-chip" + (state.duty.includes(idx) ? " active" : "");
           btn.textContent = (idx + 1) + ". " + surname;
           btn.addEventListener("click", function () {
             if (!isAdmin) return;
-            if (state.duty.indexOf(idx) !== -1) {
+            if (state.duty.includes(idx)) {
               state.duty = state.duty.filter(function (i) { return i !== idx; });
             } else {
               state.duty.push(idx);
@@ -863,87 +860,83 @@
 
       document.getElementById("nextDutyBtn").addEventListener("click", function () {
         if (!isAdmin) return;
-        var last = state.duty.length ? Math.max.apply(null, state.duty) : -1;
-        var next1 = (last + 1) % students.length;
-        var next2 = (last + 2) % students.length;
+        const last = state.duty.length ? Math.max.apply(null, state.duty) : -1;
+        const next1 = (last + 1) % students.length;
+        const next2 = (last + 2) % students.length;
         state.duty = [next1, next2];
         renderDuty();
         saveToCloud();
       });
 
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
-        var names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
-        var text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):
-" + (names.length ? names.join("
-") : "Не назначены");
+        const names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
+        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):\n" + (names.length ? names.join("\n") : "Не назначены");
         if (navigator.clipboard) navigator.clipboard.writeText(text);
-        var btn = document.getElementById("copyDutyBtn");
+        const btn = document.getElementById("copyDutyBtn");
         btn.textContent = "✓ Скопировано!";
         setTimeout(function () { btn.textContent = "📋 Скопировать дежурных"; }, 1600);
       });
 
-      var attendanceToggle = document.getElementById("attendanceToggle");
-      var attendanceBody = document.getElementById("attendanceBody");
+      const attendanceToggle = document.getElementById("attendanceToggle");
+      const attendanceBody = document.getElementById("attendanceBody");
 
       attendanceToggle.addEventListener("click", function () {
-        var opened = attendanceBody.classList.toggle("open");
+        const opened = attendanceBody.classList.toggle("open");
         attendanceToggle.classList.toggle("active", opened);
       });
 
-      var dateTrigger = document.getElementById("dateTrigger");
-      var calendarMenu = document.getElementById("calendarMenu");
-      var selectedDateText = document.getElementById("selectedDateText");
-      var calMonthTitle = document.getElementById("calMonthTitle");
-      var calDays = document.getElementById("calDays");
+      const dateTrigger = document.getElementById("dateTrigger");
+      const calendarMenu = document.getElementById("calendarMenu");
+      const selectedDateText = document.getElementById("selectedDateText");
+      const calMonthTitle = document.getElementById("calMonthTitle");
+      const calDays = document.getElementById("calDays");
 
       selectedDateText.textContent = formatDate(selectedDate);
 
       function renderCalendar() {
-        var year = viewDate.getFullYear();
-        var month = viewDate.getMonth();
+        const year = viewDate.getFullYear();
+        const month = viewDate.getMonth();
         calMonthTitle.textContent = monthsRu[month] + " " + year;
         calDays.innerHTML = "";
 
-        var firstDay = new Date(year, month, 1);
-        var startWeekday = firstDay.getDay() - 1;
+        const firstDay = new Date(year, month, 1);
+        let startWeekday = firstDay.getDay() - 1;
         if (startWeekday < 0) startWeekday = 6;
 
-        var daysInMonth = new Date(year, month + 1, 0).getDate();
-        var daysInPrevMonth = new Date(year, month, 0).getDate();
-        var today = new Date();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const daysInPrevMonth = new Date(year, month, 0).getDate();
+        const today = new Date();
 
-        for (var i = startWeekday - 1; i >= 0; i--) {
-          var cellPrev = document.createElement("div");
-          cellPrev.className = "cal-day other-month";
-          cellPrev.textContent = daysInPrevMonth - i;
-          calDays.appendChild(cellPrev);
+        for (let i = startWeekday - 1; i >= 0; i--) {
+          const cell = document.createElement("div");
+          cell.className = "cal-day other-month";
+          cell.textContent = daysInPrevMonth - i;
+          calDays.appendChild(cell);
         }
 
-        for (var day = 1; day <= daysInMonth; day++) {
-          (function (dNum) {
-            var cell = document.createElement("div");
-            cell.className = "cal-day";
-            cell.textContent = dNum;
-            if (dNum === today.getDate() && month === today.getMonth() && year === today.getFullYear()) cell.classList.add("today");
-            if (dNum === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear()) cell.classList.add("selected");
+        for (let day = 1; day <= daysInMonth; day++) {
+          const cell = document.createElement("div");
+          cell.className = "cal-day";
+          cell.textContent = day;
+          if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) cell.classList.add("today");
+          if (day === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear()) cell.classList.add("selected");
 
-            cell.addEventListener("click", function (e) {
-              e.stopPropagation();
-              selectedDate = new Date(year, month, dNum);
-              selectedDateText.textContent = formatDate(selectedDate);
-              calendarMenu.classList.remove("open");
-              renderCalendar();
-              renderTable();
-            });
-            calDays.appendChild(cell);
-          })(day);
+          cell.addEventListener("click", function (e) {
+            e.stopPropagation();
+            selectedDate = new Date(year, month, day);
+            selectedDateText.textContent = formatDate(selectedDate);
+            calendarMenu.classList.remove("open");
+            renderCalendar();
+            renderTable();
+          });
+          calDays.appendChild(cell);
         }
       }
 
       dateTrigger.addEventListener("click", function (e) {
         e.stopPropagation();
         subjectMenu.classList.remove("open");
-        var opened = calendarMenu.classList.toggle("open");
+        const opened = calendarMenu.classList.toggle("open");
         if (opened) renderCalendar();
       });
 
@@ -959,14 +952,14 @@
         renderCalendar();
       });
 
-      var subjectTrigger = document.getElementById("subjectTrigger");
-      var subjectMenu = document.getElementById("subjectMenu");
-      var selectedSubjectText = document.getElementById("selectedSubjectText");
+      const subjectTrigger = document.getElementById("subjectTrigger");
+      const subjectMenu = document.getElementById("subjectMenu");
+      const selectedSubjectText = document.getElementById("selectedSubjectText");
 
       function renderSubjects() {
         subjectMenu.innerHTML = "";
         subjects.forEach(function (subj) {
-          var item = document.createElement("div");
+          const item = document.createElement("div");
           item.className = "subject-option" + (subj === selectedSubject ? " selected" : "");
           item.textContent = subj;
           item.addEventListener("click", function (e) {
@@ -992,29 +985,29 @@
         subjectMenu.classList.remove("open");
       });
 
-      var studentsTableBody = document.getElementById("studentsTableBody");
-      var statusLabels = [
+      const studentsTableBody = document.getElementById("studentsTableBody");
+      const statusLabels = [
         { text: "✓ Присутствует", cls: "status-present" },
         { text: "✕ Н (не был)", cls: "status-absent" },
         { text: "! У (уваж.)", cls: "status-excused" }
       ];
 
       function renderTable() {
-        var statuses = getCurrentStatuses();
+        const statuses = getCurrentStatuses();
         studentsTableBody.innerHTML = "";
-        var p = 0, a = 0, u = 0;
+        let p = 0, a = 0, u = 0;
 
         students.forEach(function (surname, idx) {
-          var st = statuses[idx] || 0;
+          const st = statuses[idx] || 0;
           if (st === 0) p++;
           else if (st === 1) a++;
           else u++;
 
-          var tr = document.createElement("tr");
+          const tr = document.createElement("tr");
           tr.innerHTML =
-            "<td class="col-num">" + (idx + 1) + ".</td>" +
-            "<td class="col-name">" + surname + "</td>" +
-            "<td class="col-status"><span class="status-badge " + statusLabels[st].cls + "">" + statusLabels[st].text + "</span></td>";
+            "<td class=\"col-num\">" + (idx + 1) + ".</td>" +
+            "<td class=\"col-name\">" + surname + "</td>" +
+            "<td class=\"col-status\"><span class=\"status-badge " + statusLabels[st].cls + "\">" + statusLabels[st].text + "</span></td>";
 
           tr.addEventListener("click", function () {
             if (!isAdmin) return;
@@ -1040,25 +1033,24 @@
       });
 
       document.getElementById("copyReportBtn").addEventListener("click", function () {
-        var statuses = getCurrentStatuses();
-        var absentList = [];
-        var excusedList = [];
+        const statuses = getCurrentStatuses();
+        const absentList = [];
+        const excusedList = [];
         students.forEach(function (surname, idx) {
           if (statuses[idx] === 1) absentList.push((idx + 1) + ". " + surname);
           if (statuses[idx] === 2) excusedList.push((idx + 1) + ". " + surname);
         });
-        var presentCount = students.length - absentList.length - excusedList.length;
-        var report = [
+        const presentCount = students.length - absentList.length - excusedList.length;
+        const report = [
           "Группа ПБ-17 | Дата: " + formatDate(selectedDate),
           "Дисциплина: " + selectedSubject,
           "Присутствуют: " + presentCount + " из " + students.length,
           "Н (не были): " + (absentList.length ? absentList.join(", ") : "нет"),
           "У (уважительная): " + (excusedList.length ? excusedList.join(", ") : "нет")
-        ].join("
-");
+        ].join("\n");
 
         if (navigator.clipboard) navigator.clipboard.writeText(report);
-        var btn = document.getElementById("copyReportBtn");
+        const btn = document.getElementById("copyReportBtn");
         btn.textContent = "✓ Отчет скопирован!";
         setTimeout(function () { btn.textContent = "📋 Скопировать отчет"; }, 1600);
       });
@@ -1070,31 +1062,29 @@
       }
 
       document.addEventListener("click", function (e) {
-        for (var i = 0; i < 7; i++) {
-          var spark = document.createElement("div");
+        for (let i = 0; i < 7; i++) {
+          const spark = document.createElement("div");
           spark.className = "spark";
-          var angle = (Math.PI * 2 * i) / 7;
-          var dist = 24 + Math.random() * 24;
+          const angle = (Math.PI * 2 * i) / 7;
+          const dist = 24 + Math.random() * 24;
           spark.style.left = e.clientX + "px";
           spark.style.top = e.clientY + "px";
           spark.style.setProperty("--dx", Math.cos(angle) * dist + "px");
           spark.style.setProperty("--dy", Math.sin(angle) * dist + "px");
           document.body.appendChild(spark);
-          (function (el) {
-            setTimeout(function () { el.remove(); }, 520);
-          })(spark);
+          setTimeout(function () { spark.remove(); }, 520);
         }
       });
 
-      var canvas = document.getElementById("starfield");
-      var ctx = canvas.getContext("2d");
-      var stars = [];
+      const canvas = document.getElementById("starfield");
+      const ctx = canvas.getContext("2d");
+      let stars = [];
 
       function initStars() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
         stars = [];
-        for (var i = 0; i < 110; i++) {
+        for (let i = 0; i < 110; i++) {
           stars.push({
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height,

@@ -3,9 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
   <title>Старосты — Группа ПБ-17</title>
   <style>
     :root {
@@ -80,7 +77,6 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
     }
 
     .sync-pill {
@@ -96,23 +92,22 @@
       color: #e9d5ff;
     }
 
-    .btn-refresh {
+    .refresh-btn {
+      background: rgba(15, 8, 32, 0.85);
+      border: 1px solid var(--border-neon);
+      color: #e9d5ff;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 14px;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: rgba(147, 51, 234, 0.18);
-      border: 1px solid var(--border-neon);
-      color: #e9d5ff;
-      font-size: 14px;
-      cursor: pointer;
-      transition: transform 0.25s ease, background 0.18s ease;
+      transition: all 0.2s ease;
     }
 
-    .btn-refresh:hover { background: rgba(147, 51, 234, 0.35); color: #fff; }
-    .btn-refresh.spinning { transform: rotate(360deg); }
+    .refresh-btn:hover { border-color: var(--border-bright); background: rgba(147, 51, 234, 0.3); }
 
     header {
       text-align: center;
@@ -451,8 +446,8 @@
   <div class="container">
     <div class="top-bar">
       <div class="sync-group">
-        <div class="sync-pill" id="syncStatus">🟡 Подключение к облаку...</div>
-        <button type="button" class="btn-refresh" id="manualRefreshBtn" title="Обновить данные с сервера">🔄</button>
+        <div class="sync-pill" id="syncStatus">🟡 Подключение...</div>
+        <button type="button" class="refresh-btn" id="manualSyncBtn" title="Обновить данные сейчас">🔄</button>
       </div>
       <button type="button" class="btn-ghost" id="authBtn">🔒 Войти как староста</button>
     </div>
@@ -576,11 +571,11 @@
 
   <script>
     (function () {
-      const CLOUD_URL = "https://kvdb.io/A9x7Pq3Lm8Vn2Kz5Rw4Yt1/pb17_journal_v2";
-      const LOCAL_KEY = "pb17_journal_backup_v2";
-      const ADMIN_PIN = "22021981";
+      var CLOUD_URL = "https://kvdb.io/A2x8vKp9mQ7wR4tL6nJ3yB/pb17_journal_v2";
+      var ADMIN_PIN = "22021981";
+      var LOCAL_KEY = "pb17_journal_backup_v2";
 
-      const students = [
+      var students = [
         "Анисимов", "Атабекян", "Атабекян", "Батылин", "Ванин",
         "Евсеенков", "Евсеенков", "Еськов", "Жарких", "Зиновьев",
         "Каплин", "Капранов", "Комарицких", "Кучкин", "Лободов",
@@ -590,7 +585,7 @@
         "Чаплыгин", "Чопов", "Юматов"
       ];
 
-      const subjects = [
+      var subjects = [
         "Русский язык",
         "Математика",
         "Информатика",
@@ -602,12 +597,12 @@
         "Основы исследовательской проектной деятельности"
       ];
 
-      const monthsRu = [
+      var monthsRu = [
         "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
       ];
 
-      let state = {
+      var state = {
         updatedAt: 0,
         attendance: {},
         duty: [0, 1],
@@ -621,114 +616,105 @@
       };
 
       try {
-        const cached = localStorage.getItem(LOCAL_KEY);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed && typeof parsed === "object") state = Object.assign(state, parsed);
+        var savedLocal = localStorage.getItem(LOCAL_KEY);
+        if (savedLocal) {
+          var parsed = JSON.parse(savedLocal);
+          if (parsed && parsed.attendance) state = parsed;
         }
       } catch (e) {}
 
-      let isAdmin = sessionStorage.getItem("pb17_admin") === "1";
-      let selectedDate = new Date();
-      let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-      let selectedSubject = subjects[0];
-      let isSaving = false;
-      let pendingSave = false;
+      var isAdmin = false;
+      try {
+        isAdmin = sessionStorage.getItem("pb17_admin") === "1";
+      } catch (e) {}
 
-      const syncStatus = document.getElementById("syncStatus");
-      const manualRefreshBtn = document.getElementById("manualRefreshBtn");
+      var selectedDate = new Date();
+      var viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      var selectedSubject = subjects[0];
+      var isSaving = false;
+
+      var syncStatus = document.getElementById("syncStatus");
+
+      function saveLocalBackup() {
+        try {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
 
       function updateAdminUI() {
         document.body.classList.toggle("is-admin", isAdmin);
-        const authBtn = document.getElementById("authBtn");
+        var authBtn = document.getElementById("authBtn");
         authBtn.textContent = isAdmin ? "🔓 Режим старосты (Выйти)" : "🔒 Войти как староста";
         document.getElementById("dutyHint").textContent = isAdmin
           ? "Нажмите на фамилию, чтобы назначить или снять дежурного"
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      async function loadFromCloud(forceShow) {
-        if (isSaving || pendingSave) return;
-        if (forceShow) {
-          manualRefreshBtn.classList.add("spinning");
-          syncStatus.textContent = "⏳ Обновление с сервера...";
-        }
-        try {
-          const nocacheUrl = CLOUD_URL + "?t=" + Date.now() + "_" + Math.random().toString(36).slice(2);
-          const res = await fetch(nocacheUrl, {
-            method: "GET",
-            cache: "no-store",
-            headers: {
-              "Cache-Control": "no-cache, no-store, must-revalidate",
-              "Pragma": "no-cache"
+      function loadFromCloud(forceNotify) {
+        if (isSaving) return;
+        var url = CLOUD_URL + "?t=" + Date.now();
+        fetch(url, { cache: "no-store" })
+          .then(function (res) {
+            if (res.status === 404) {
+              syncStatus.textContent = "🟢 Онлайн-синхронизация";
+              return null;
             }
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.text();
+          })
+          .then(function (txt) {
+            if (txt) {
+              var d = JSON.parse(txt);
+              if (d && (!d.updatedAt || d.updatedAt >= (state.updatedAt || 0))) {
+                if (d.updatedAt) state.updatedAt = d.updatedAt;
+                if (d.attendance) state.attendance = d.attendance;
+                if (Array.isArray(d.duty)) state.duty = d.duty;
+                if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
+                saveLocalBackup();
+                renderAll();
+              }
+            }
+            syncStatus.textContent = forceNotify ? "🟢 Обновлено!" : "🟢 Онлайн-синхронизация";
+            if (forceNotify) {
+              setTimeout(function () {
+                syncStatus.textContent = "🟢 Онлайн-синхронизация";
+              }, 1200);
+            }
+          })
+          .catch(function () {
+            syncStatus.textContent = "🟡 Сохранено локально";
           });
-          if (res.status === 404) {
-            await saveToCloud();
-            return;
-          }
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const raw = await res.text();
-          if (raw && raw.trim().startsWith("{")) {
-            const d = JSON.parse(raw);
-            if (!d.updatedAt || d.updatedAt >= (state.updatedAt || 0)) {
-              if (d.updatedAt) state.updatedAt = d.updatedAt;
-              if (d.attendance) state.attendance = d.attendance;
-              if (Array.isArray(d.duty)) state.duty = d.duty;
-              if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
-              try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
-            }
-          }
-          syncStatus.textContent = "🟢 Онлайн-синхронизация";
-          renderAll();
-        } catch (err) {
-          syncStatus.textContent = "🟡 Сохранено локально (проверьте сеть)";
-        } finally {
-          if (forceShow) {
-            setTimeout(function () { manualRefreshBtn.classList.remove("spinning"); }, 350);
-          }
-        }
       }
 
-      async function saveToCloud() {
+      function saveToCloud() {
         state.updatedAt = Date.now();
-        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
-        if (isSaving) {
-          pendingSave = true;
-          return;
-        }
+        saveLocalBackup();
         isSaving = true;
-        pendingSave = false;
-        syncStatus.textContent = "⏳ Сохранение в облако...";
-        try {
-          const res = await fetch(CLOUD_URL + "?t=" + Date.now(), {
-            method: "POST",
-            cache: "no-store",
-            headers: { "Content-Type": "text/plain;charset=UTF-8" },
-            body: JSON.stringify(state)
+        syncStatus.textContent = "⏳ Сохранение...";
+        fetch(CLOUD_URL + "?t=" + Date.now(), {
+          method: "POST",
+          cache: "no-store",
+          body: JSON.stringify(state)
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            syncStatus.textContent = "🟢 Онлайн-синхронизация";
+          })
+          .catch(function () {
+            syncStatus.textContent = "🟡 Сохранено локально";
+          })
+          .finally(function () {
+            isSaving = false;
           });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          syncStatus.textContent = "🟢 Онлайн-синхронизация";
-        } catch (err) {
-          syncStatus.textContent = "🟡 Сохранено локально (проверьте сеть)";
-        } finally {
-          isSaving = false;
-          if (pendingSave) {
-            saveToCloud();
-          }
-        }
       }
 
-      manualRefreshBtn.addEventListener("click", function () {
+      document.getElementById("manualSyncBtn").addEventListener("click", function () {
+        syncStatus.textContent = "⏳ Проверка...";
         loadFromCloud(true);
       });
 
       document.addEventListener("visibilitychange", function () {
         if (!document.hidden) loadFromCloud(false);
-      });
-
-      window.addEventListener("focus", function () {
-        loadFromCloud(false);
       });
 
       function formatDate(d) {
@@ -742,7 +728,7 @@
       }
 
       function getCurrentStatuses() {
-        const key = getRecordKey();
+        var key = getRecordKey();
         if (!state.attendance[key]) {
           state.attendance[key] = new Array(students.length).fill(0);
         }
@@ -753,15 +739,15 @@
         return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       }
 
-      const authBtn = document.getElementById("authBtn");
-      const pinModal = document.getElementById("pinModal");
-      const pinInput = document.getElementById("pinInput");
-      const pinError = document.getElementById("pinError");
+      var authBtn = document.getElementById("authBtn");
+      var pinModal = document.getElementById("pinModal");
+      var pinInput = document.getElementById("pinInput");
+      var pinError = document.getElementById("pinError");
 
       authBtn.addEventListener("click", function () {
         if (isAdmin) {
           isAdmin = false;
-          sessionStorage.removeItem("pb17_admin");
+          try { sessionStorage.removeItem("pb17_admin"); } catch (e) {}
           updateAdminUI();
           renderAll();
         } else {
@@ -779,7 +765,7 @@
       function checkPin() {
         if (pinInput.value.trim() === ADMIN_PIN) {
           isAdmin = true;
-          sessionStorage.setItem("pb17_admin", "1");
+          try { sessionStorage.setItem("pb17_admin", "1"); } catch (e) {}
           pinModal.classList.remove("open");
           updateAdminUI();
           renderAll();
@@ -791,9 +777,9 @@
       document.getElementById("submitPinBtn").addEventListener("click", checkPin);
       pinInput.addEventListener("keydown", function (e) { if (e.key === "Enter") checkPin(); });
 
-      const toggleFormBtn = document.getElementById("toggleFormBtn");
-      const announcementForm = document.getElementById("announcementForm");
-      const announcementsList = document.getElementById("announcementsList");
+      var toggleFormBtn = document.getElementById("toggleFormBtn");
+      var announcementForm = document.getElementById("announcementForm");
+      var announcementsList = document.getElementById("announcementsList");
 
       toggleFormBtn.addEventListener("click", function () {
         announcementForm.classList.toggle("open");
@@ -805,8 +791,8 @@
 
       document.getElementById("publishAnnBtn").addEventListener("click", function () {
         if (!isAdmin) return;
-        const title = document.getElementById("annTitle").value.trim();
-        const text = document.getElementById("annText").value.trim();
+        var title = document.getElementById("annTitle").value.trim();
+        var text = document.getElementById("annText").value.trim();
         if (!title && !text) return;
         state.announcements.unshift({
           id: Date.now(),
@@ -823,22 +809,18 @@
       function renderAnnouncements() {
         announcementsList.innerHTML = "";
         state.announcements.forEach(function (item) {
-          const div = document.createElement("div");
+          var div = document.createElement("div");
           div.className = "announcement-item";
-          div.innerHTML = `
-            <div>
-              <h3>${escapeHtml(item.title)}</h3>
-              <p>${escapeHtml(item.text)}</p>
-            </div>
-            <button type="button" class="btn-ghost staff-only" data-del="${item.id}" style="padding:5px 10px; font-size:12px;">Удалить</button>
-          `;
+          div.innerHTML =
+            "<div><h3>" + escapeHtml(item.title) + "</h3><p>" + escapeHtml(item.text) + "</p></div>" +
+            "<button type="button" class="btn-ghost staff-only" data-del="" + item.id + "" style="padding:5px 10px; font-size:12px;">Удалить</button>";
           announcementsList.appendChild(div);
         });
 
         announcementsList.querySelectorAll("[data-del]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             if (!isAdmin) return;
-            const id = Number(btn.getAttribute("data-del"));
+            var id = Number(btn.getAttribute("data-del"));
             state.announcements = state.announcements.filter(function (a) { return a.id !== id; });
             renderAnnouncements();
             saveToCloud();
@@ -846,28 +828,28 @@
         });
       }
 
-      const dutyToggle = document.getElementById("dutyToggle");
-      const dutyBody = document.getElementById("dutyBody");
-      const dutyGrid = document.getElementById("dutyGrid");
-      const dutyHeaderTitle = document.getElementById("dutyHeaderTitle");
+      var dutyToggle = document.getElementById("dutyToggle");
+      var dutyBody = document.getElementById("dutyBody");
+      var dutyGrid = document.getElementById("dutyGrid");
+      var dutyHeaderTitle = document.getElementById("dutyHeaderTitle");
 
       dutyToggle.addEventListener("click", function () {
-        const opened = dutyBody.classList.toggle("open");
+        var opened = dutyBody.classList.toggle("open");
         dutyToggle.classList.toggle("active", opened);
       });
 
       function renderDuty() {
-        const names = state.duty.map(function (i) { return students[i]; }).filter(Boolean);
+        var names = state.duty.map(function (i) { return students[i]; }).filter(Boolean);
         dutyHeaderTitle.textContent = "🧹 Дежурство по группе: " + (names.length ? names.join(", ") : "не выбраны");
 
         dutyGrid.innerHTML = "";
         students.forEach(function (surname, idx) {
-          const btn = document.createElement("div");
-          btn.className = "duty-chip" + (state.duty.includes(idx) ? " active" : "");
+          var btn = document.createElement("div");
+          btn.className = "duty-chip" + (state.duty.indexOf(idx) !== -1 ? " active" : "");
           btn.textContent = (idx + 1) + ". " + surname;
           btn.addEventListener("click", function () {
             if (!isAdmin) return;
-            if (state.duty.includes(idx)) {
+            if (state.duty.indexOf(idx) !== -1) {
               state.duty = state.duty.filter(function (i) { return i !== idx; });
             } else {
               state.duty.push(idx);
@@ -881,85 +863,87 @@
 
       document.getElementById("nextDutyBtn").addEventListener("click", function () {
         if (!isAdmin) return;
-        const last = state.duty.length ? Math.max.apply(null, state.duty) : -1;
-        const next1 = (last + 1) % students.length;
-        const next2 = (last + 2) % students.length;
+        var last = state.duty.length ? Math.max.apply(null, state.duty) : -1;
+        var next1 = (last + 1) % students.length;
+        var next2 = (last + 2) % students.length;
         state.duty = [next1, next2];
         renderDuty();
         saveToCloud();
       });
 
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
-        const names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
-        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):
+        var names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
+        var text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):
 " + (names.length ? names.join("
 ") : "Не назначены");
         if (navigator.clipboard) navigator.clipboard.writeText(text);
-        const btn = document.getElementById("copyDutyBtn");
+        var btn = document.getElementById("copyDutyBtn");
         btn.textContent = "✓ Скопировано!";
         setTimeout(function () { btn.textContent = "📋 Скопировать дежурных"; }, 1600);
       });
 
-      const attendanceToggle = document.getElementById("attendanceToggle");
-      const attendanceBody = document.getElementById("attendanceBody");
+      var attendanceToggle = document.getElementById("attendanceToggle");
+      var attendanceBody = document.getElementById("attendanceBody");
 
       attendanceToggle.addEventListener("click", function () {
-        const opened = attendanceBody.classList.toggle("open");
+        var opened = attendanceBody.classList.toggle("open");
         attendanceToggle.classList.toggle("active", opened);
       });
 
-      const dateTrigger = document.getElementById("dateTrigger");
-      const calendarMenu = document.getElementById("calendarMenu");
-      const selectedDateText = document.getElementById("selectedDateText");
-      const calMonthTitle = document.getElementById("calMonthTitle");
-      const calDays = document.getElementById("calDays");
+      var dateTrigger = document.getElementById("dateTrigger");
+      var calendarMenu = document.getElementById("calendarMenu");
+      var selectedDateText = document.getElementById("selectedDateText");
+      var calMonthTitle = document.getElementById("calMonthTitle");
+      var calDays = document.getElementById("calDays");
 
       selectedDateText.textContent = formatDate(selectedDate);
 
       function renderCalendar() {
-        const year = viewDate.getFullYear();
-        const month = viewDate.getMonth();
+        var year = viewDate.getFullYear();
+        var month = viewDate.getMonth();
         calMonthTitle.textContent = monthsRu[month] + " " + year;
         calDays.innerHTML = "";
 
-        const firstDay = new Date(year, month, 1);
-        let startWeekday = firstDay.getDay() - 1;
+        var firstDay = new Date(year, month, 1);
+        var startWeekday = firstDay.getDay() - 1;
         if (startWeekday < 0) startWeekday = 6;
 
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
-        const daysInPrevMonth = new Date(year, month, 0).getDate();
-        const today = new Date();
+        var daysInMonth = new Date(year, month + 1, 0).getDate();
+        var daysInPrevMonth = new Date(year, month, 0).getDate();
+        var today = new Date();
 
-        for (let i = startWeekday - 1; i >= 0; i--) {
-          const cell = document.createElement("div");
-          cell.className = "cal-day other-month";
-          cell.textContent = daysInPrevMonth - i;
-          calDays.appendChild(cell);
+        for (var i = startWeekday - 1; i >= 0; i--) {
+          var cellPrev = document.createElement("div");
+          cellPrev.className = "cal-day other-month";
+          cellPrev.textContent = daysInPrevMonth - i;
+          calDays.appendChild(cellPrev);
         }
 
-        for (let day = 1; day <= daysInMonth; day++) {
-          const cell = document.createElement("div");
-          cell.className = "cal-day";
-          cell.textContent = day;
-          if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) cell.classList.add("today");
-          if (day === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear()) cell.classList.add("selected");
+        for (var day = 1; day <= daysInMonth; day++) {
+          (function (dNum) {
+            var cell = document.createElement("div");
+            cell.className = "cal-day";
+            cell.textContent = dNum;
+            if (dNum === today.getDate() && month === today.getMonth() && year === today.getFullYear()) cell.classList.add("today");
+            if (dNum === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear()) cell.classList.add("selected");
 
-          cell.addEventListener("click", function (e) {
-            e.stopPropagation();
-            selectedDate = new Date(year, month, day);
-            selectedDateText.textContent = formatDate(selectedDate);
-            calendarMenu.classList.remove("open");
-            renderCalendar();
-            renderTable();
-          });
-          calDays.appendChild(cell);
+            cell.addEventListener("click", function (e) {
+              e.stopPropagation();
+              selectedDate = new Date(year, month, dNum);
+              selectedDateText.textContent = formatDate(selectedDate);
+              calendarMenu.classList.remove("open");
+              renderCalendar();
+              renderTable();
+            });
+            calDays.appendChild(cell);
+          })(day);
         }
       }
 
       dateTrigger.addEventListener("click", function (e) {
         e.stopPropagation();
         subjectMenu.classList.remove("open");
-        const opened = calendarMenu.classList.toggle("open");
+        var opened = calendarMenu.classList.toggle("open");
         if (opened) renderCalendar();
       });
 
@@ -975,14 +959,14 @@
         renderCalendar();
       });
 
-      const subjectTrigger = document.getElementById("subjectTrigger");
-      const subjectMenu = document.getElementById("subjectMenu");
-      const selectedSubjectText = document.getElementById("selectedSubjectText");
+      var subjectTrigger = document.getElementById("subjectTrigger");
+      var subjectMenu = document.getElementById("subjectMenu");
+      var selectedSubjectText = document.getElementById("selectedSubjectText");
 
       function renderSubjects() {
         subjectMenu.innerHTML = "";
         subjects.forEach(function (subj) {
-          const item = document.createElement("div");
+          var item = document.createElement("div");
           item.className = "subject-option" + (subj === selectedSubject ? " selected" : "");
           item.textContent = subj;
           item.addEventListener("click", function (e) {
@@ -1008,30 +992,29 @@
         subjectMenu.classList.remove("open");
       });
 
-      const studentsTableBody = document.getElementById("studentsTableBody");
-      const statusLabels = [
+      var studentsTableBody = document.getElementById("studentsTableBody");
+      var statusLabels = [
         { text: "✓ Присутствует", cls: "status-present" },
         { text: "✕ Н (не был)", cls: "status-absent" },
         { text: "! У (уваж.)", cls: "status-excused" }
       ];
 
       function renderTable() {
-        const statuses = getCurrentStatuses();
+        var statuses = getCurrentStatuses();
         studentsTableBody.innerHTML = "";
-        let p = 0, a = 0, u = 0;
+        var p = 0, a = 0, u = 0;
 
         students.forEach(function (surname, idx) {
-          const st = statuses[idx] || 0;
+          var st = statuses[idx] || 0;
           if (st === 0) p++;
           else if (st === 1) a++;
           else u++;
 
-          const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td class="col-num">${idx + 1}.</td>
-            <td class="col-name">${surname}</td>
-            <td class="col-status"><span class="status-badge ${statusLabels[st].cls}">${statusLabels[st].text}</span></td>
-          `;
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            "<td class="col-num">" + (idx + 1) + ".</td>" +
+            "<td class="col-name">" + surname + "</td>" +
+            "<td class="col-status"><span class="status-badge " + statusLabels[st].cls + "">" + statusLabels[st].text + "</span></td>";
 
           tr.addEventListener("click", function () {
             if (!isAdmin) return;
@@ -1057,24 +1040,25 @@
       });
 
       document.getElementById("copyReportBtn").addEventListener("click", function () {
-        const statuses = getCurrentStatuses();
-        const absentList = [];
-        const excusedList = [];
+        var statuses = getCurrentStatuses();
+        var absentList = [];
+        var excusedList = [];
         students.forEach(function (surname, idx) {
           if (statuses[idx] === 1) absentList.push((idx + 1) + ". " + surname);
           if (statuses[idx] === 2) excusedList.push((idx + 1) + ". " + surname);
         });
-        const presentCount = students.length - absentList.length - excusedList.length;
-        const report = [
+        var presentCount = students.length - absentList.length - excusedList.length;
+        var report = [
           "Группа ПБ-17 | Дата: " + formatDate(selectedDate),
           "Дисциплина: " + selectedSubject,
           "Присутствуют: " + presentCount + " из " + students.length,
           "Н (не были): " + (absentList.length ? absentList.join(", ") : "нет"),
           "У (уважительная): " + (excusedList.length ? excusedList.join(", ") : "нет")
-        ].join("\n");
+        ].join("
+");
 
         if (navigator.clipboard) navigator.clipboard.writeText(report);
-        const btn = document.getElementById("copyReportBtn");
+        var btn = document.getElementById("copyReportBtn");
         btn.textContent = "✓ Отчет скопирован!";
         setTimeout(function () { btn.textContent = "📋 Скопировать отчет"; }, 1600);
       });
@@ -1086,29 +1070,31 @@
       }
 
       document.addEventListener("click", function (e) {
-        for (let i = 0; i < 7; i++) {
-          const spark = document.createElement("div");
+        for (var i = 0; i < 7; i++) {
+          var spark = document.createElement("div");
           spark.className = "spark";
-          const angle = (Math.PI * 2 * i) / 7;
-          const dist = 24 + Math.random() * 24;
+          var angle = (Math.PI * 2 * i) / 7;
+          var dist = 24 + Math.random() * 24;
           spark.style.left = e.clientX + "px";
           spark.style.top = e.clientY + "px";
           spark.style.setProperty("--dx", Math.cos(angle) * dist + "px");
           spark.style.setProperty("--dy", Math.sin(angle) * dist + "px");
           document.body.appendChild(spark);
-          setTimeout(function () { spark.remove(); }, 520);
+          (function (el) {
+            setTimeout(function () { el.remove(); }, 520);
+          })(spark);
         }
       });
 
-      const canvas = document.getElementById("starfield");
-      const ctx = canvas.getContext("2d");
-      let stars = [];
+      var canvas = document.getElementById("starfield");
+      var ctx = canvas.getContext("2d");
+      var stars = [];
 
       function initStars() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
         stars = [];
-        for (let i = 0; i < 110; i++) {
+        for (var i = 0; i < 110; i++) {
           stars.push({
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height,

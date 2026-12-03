@@ -545,8 +545,7 @@
 
   <script>
     (function () {
-      const SUPABASE_URL = "https://jgghivzrvfepnlqzfwfr.supabase.co";
-      const SUPABASE_KEY = "sb_publishable_EufSsBZIjoLZzaVDS-8D9Q_pQl1XIOA";
+      const CLOUD_URL = "https://kvdb.io/A2x9vK7mP4qR8nL3wZ6tB1/pb17_journal_main";
       const ADMIN_PIN = "22021981";
 
       const students = [
@@ -589,10 +588,10 @@
       };
 
       try {
-        const cached = localStorage.getItem("pb17_state_cache");
+        const cached = localStorage.getItem("pb17_cloud_cache");
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (parsed && typeof parsed === "object") state = Object.assign(state, parsed);
+          if (parsed && typeof parsed === "object") state = parsed;
         }
       } catch (e) {}
 
@@ -616,19 +615,21 @@
       async function loadFromCloud() {
         if (isSaving) return;
         try {
-          const res = await fetch(SUPABASE_URL + "/rest/v1/journal?id=eq.main&select=data", {
-            headers: {
-              "apikey": SUPABASE_KEY
-            }
-          });
+          const res = await fetch(CLOUD_URL + "?t=" + Date.now(), { cache: "no-store" });
+          if (res.status === 404) {
+            syncStatus.textContent = "🟢 Онлайн-синхронизация";
+            return;
+          }
           if (!res.ok) throw new Error("HTTP " + res.status);
-          const rows = await res.json();
-          if (rows && rows.length > 0 && rows[0].data) {
-            const d = rows[0].data;
-            if (d.attendance) state.attendance = d.attendance;
-            if (Array.isArray(d.duty)) state.duty = d.duty;
-            if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
-            try { localStorage.setItem("pb17_state_cache", JSON.stringify(state)); } catch (e) {}
+          const text = await res.text();
+          if (text) {
+            const d = JSON.parse(text);
+            if (d && typeof d === "object") {
+              if (d.attendance) state.attendance = d.attendance;
+              if (Array.isArray(d.duty)) state.duty = d.duty;
+              if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
+              try { localStorage.setItem("pb17_cloud_cache", JSON.stringify(state)); } catch (e) {}
+            }
           }
           syncStatus.textContent = "🟢 Онлайн-синхронизация";
           renderAll();
@@ -638,23 +639,18 @@
       }
 
       async function saveToCloud() {
-        try { localStorage.setItem("pb17_state_cache", JSON.stringify(state)); } catch (e) {}
+        try { localStorage.setItem("pb17_cloud_cache", JSON.stringify(state)); } catch (e) {}
         isSaving = true;
         syncStatus.textContent = "⏳ Сохранение в облако...";
         try {
-          const res = await fetch(SUPABASE_URL + "/rest/v1/journal", {
+          const res = await fetch(CLOUD_URL, {
             method: "POST",
-            headers: {
-              "apikey": SUPABASE_KEY,
-              "Content-Type": "application/json",
-              "Prefer": "resolution=merge-duplicates,return=minimal"
-            },
-            body: JSON.stringify({ id: "main", data: state })
+            body: JSON.stringify(state)
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
           syncStatus.textContent = "🟢 Онлайн-синхронизация";
         } catch (err) {
-          syncStatus.textContent = "🟡 Сохранено локально";
+          syncStatus.textContent = "🟡 Ошибка сети";
         } finally {
           isSaving = false;
         }

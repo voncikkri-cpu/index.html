@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Старосты — Группа ПБ-17</title>
   <style>
     :root {
@@ -73,6 +76,13 @@
       gap: 10px;
     }
 
+    .sync-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .sync-pill {
       display: inline-flex;
       align-items: center;
@@ -85,6 +95,24 @@
       font-weight: 600;
       color: #e9d5ff;
     }
+
+    .btn-refresh {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(147, 51, 234, 0.18);
+      border: 1px solid var(--border-neon);
+      color: #e9d5ff;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.25s ease, background 0.18s ease;
+    }
+
+    .btn-refresh:hover { background: rgba(147, 51, 234, 0.35); color: #fff; }
+    .btn-refresh.spinning { transform: rotate(360deg); }
 
     header {
       text-align: center;
@@ -422,7 +450,10 @@
 
   <div class="container">
     <div class="top-bar">
-      <div class="sync-pill" id="syncStatus">🟡 Подключение к облаку...</div>
+      <div class="sync-group">
+        <div class="sync-pill" id="syncStatus">🟡 Подключение к облаку...</div>
+        <button type="button" class="btn-refresh" id="manualRefreshBtn" title="Обновить данные с сервера">🔄</button>
+      </div>
       <button type="button" class="btn-ghost" id="authBtn">🔒 Войти как староста</button>
     </div>
 
@@ -545,7 +576,8 @@
 
   <script>
     (function () {
-      const CLOUD_URL = "https://kvdb.io/A2x9vK7mP4qR8nL3wZ6tB1/pb17_journal_main";
+      const CLOUD_URL = "https://kvdb.io/A9x7Pq3Lm8Vn2Kz5Rw4Yt1/pb17_journal_v2";
+      const LOCAL_KEY = "pb17_journal_backup_v2";
       const ADMIN_PIN = "22021981";
 
       const students = [
@@ -576,6 +608,7 @@
       ];
 
       let state = {
+        updatedAt: 0,
         attendance: {},
         duty: [0, 1],
         announcements: [
@@ -588,10 +621,10 @@
       };
 
       try {
-        const cached = localStorage.getItem("pb17_cloud_cache");
+        const cached = localStorage.getItem(LOCAL_KEY);
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (parsed && typeof parsed === "object") state = parsed;
+          if (parsed && typeof parsed === "object") state = Object.assign(state, parsed);
         }
       } catch (e) {}
 
@@ -600,8 +633,10 @@
       let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
       let selectedSubject = subjects[0];
       let isSaving = false;
+      let pendingSave = false;
 
       const syncStatus = document.getElementById("syncStatus");
+      const manualRefreshBtn = document.getElementById("manualRefreshBtn");
 
       function updateAdminUI() {
         document.body.classList.toggle("is-admin", isAdmin);
@@ -612,49 +647,89 @@
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      async function loadFromCloud() {
-        if (isSaving) return;
+      async function loadFromCloud(forceShow) {
+        if (isSaving || pendingSave) return;
+        if (forceShow) {
+          manualRefreshBtn.classList.add("spinning");
+          syncStatus.textContent = "⏳ Обновление с сервера...";
+        }
         try {
-          const res = await fetch(CLOUD_URL + "?t=" + Date.now(), { cache: "no-store" });
+          const nocacheUrl = CLOUD_URL + "?t=" + Date.now() + "_" + Math.random().toString(36).slice(2);
+          const res = await fetch(nocacheUrl, {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              "Cache-Control": "no-cache, no-store, must-revalidate",
+              "Pragma": "no-cache"
+            }
+          });
           if (res.status === 404) {
-            syncStatus.textContent = "🟢 Онлайн-синхронизация";
+            await saveToCloud();
             return;
           }
           if (!res.ok) throw new Error("HTTP " + res.status);
-          const text = await res.text();
-          if (text) {
-            const d = JSON.parse(text);
-            if (d && typeof d === "object") {
+          const raw = await res.text();
+          if (raw && raw.trim().startsWith("{")) {
+            const d = JSON.parse(raw);
+            if (!d.updatedAt || d.updatedAt >= (state.updatedAt || 0)) {
+              if (d.updatedAt) state.updatedAt = d.updatedAt;
               if (d.attendance) state.attendance = d.attendance;
               if (Array.isArray(d.duty)) state.duty = d.duty;
               if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
-              try { localStorage.setItem("pb17_cloud_cache", JSON.stringify(state)); } catch (e) {}
+              try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
             }
           }
           syncStatus.textContent = "🟢 Онлайн-синхронизация";
           renderAll();
         } catch (err) {
-          syncStatus.textContent = "🟡 Сохранено локально";
+          syncStatus.textContent = "🟡 Сохранено локально (проверьте сеть)";
+        } finally {
+          if (forceShow) {
+            setTimeout(function () { manualRefreshBtn.classList.remove("spinning"); }, 350);
+          }
         }
       }
 
       async function saveToCloud() {
-        try { localStorage.setItem("pb17_cloud_cache", JSON.stringify(state)); } catch (e) {}
+        state.updatedAt = Date.now();
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
+        if (isSaving) {
+          pendingSave = true;
+          return;
+        }
         isSaving = true;
+        pendingSave = false;
         syncStatus.textContent = "⏳ Сохранение в облако...";
         try {
-          const res = await fetch(CLOUD_URL, {
+          const res = await fetch(CLOUD_URL + "?t=" + Date.now(), {
             method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
             body: JSON.stringify(state)
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
           syncStatus.textContent = "🟢 Онлайн-синхронизация";
         } catch (err) {
-          syncStatus.textContent = "🟡 Ошибка сети";
+          syncStatus.textContent = "🟡 Сохранено локально (проверьте сеть)";
         } finally {
           isSaving = false;
+          if (pendingSave) {
+            saveToCloud();
+          }
         }
       }
+
+      manualRefreshBtn.addEventListener("click", function () {
+        loadFromCloud(true);
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) loadFromCloud(false);
+      });
+
+      window.addEventListener("focus", function () {
+        loadFromCloud(false);
+      });
 
       function formatDate(d) {
         return String(d.getDate()).padStart(2, "0") + "." +
@@ -816,7 +891,9 @@
 
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
         const names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
-        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):\n" + (names.length ? names.join("\n") : "Не назначены");
+        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):
+" + (names.length ? names.join("
+") : "Не назначены");
         if (navigator.clipboard) navigator.clipboard.writeText(text);
         const btn = document.getElementById("copyDutyBtn");
         btn.textContent = "✓ Скопировано!";
@@ -1062,8 +1139,8 @@
       renderSubjects();
       renderCalendar();
       renderAll();
-      loadFromCloud();
-      setInterval(loadFromCloud, 5000);
+      loadFromCloud(false);
+      setInterval(function () { loadFromCloud(false); }, 3000);
     })();
   </script>
 </body>

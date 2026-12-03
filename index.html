@@ -1,1 +1,1067 @@
-https://jgghivzrvfepnlqzfwfr.supabase.co/rest/v1/
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Старосты — Группа ПБ-17</title>
+  <style>
+    :root {
+      --bg-deep: #05020d;
+      --bg-card: rgba(18, 10, 36, 0.8);
+      --border-neon: rgba(168, 85, 247, 0.35);
+      --border-bright: rgba(192, 132, 252, 0.75);
+      --purple-main: #9333ea;
+      --purple-light: #c084fc;
+      --text-main: #f5f3ff;
+      --text-muted: #a78bfa;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --green-border: rgba(52, 211, 153, 0.55);
+      --green-text: #6ee7b7;
+      --red-bg: rgba(239, 68, 68, 0.16);
+      --red-border: rgba(248, 113, 113, 0.55);
+      --red-text: #fca5a5;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --amber-border: rgba(251, 191, 36, 0.55);
+      --amber-text: #fcd34d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      scrollbar-width: thin;
+      scrollbar-color: #9333ea #0b0518;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0518; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #a855f7, #6b21a8); border-radius: 999px; }
+    ::-webkit-scrollbar-button { display: none; }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(126, 34, 206, 0.26) 0%, transparent 42%),
+        radial-gradient(circle at 82% 75%, rgba(88, 28, 135, 0.3) 0%, transparent 48%),
+        radial-gradient(circle at 50% 50%, rgba(17, 7, 38, 0.96) 0%, #04010a 100%);
+      color: var(--text-main);
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      padding: 20px 14px 60px;
+    }
+
+    #starfield { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 8, 32, 0.85);
+      border: 1px solid var(--border-neon);
+      font-size: 13px;
+      font-weight: 600;
+      color: #e9d5ff;
+    }
+
+    header {
+      text-align: center;
+      padding: 22px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-neon);
+      border-radius: 18px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 0 32px rgba(126, 34, 206, 0.2);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(147, 51, 234, 0.2);
+      border: 1px solid var(--border-bright);
+      color: var(--purple-light);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(22px, 3.2vw, 30px);
+      font-weight: 800;
+      background: linear-gradient(90deg, #ffffff 0%, #e9d5ff 50%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .subtitle { font-size: 13px; color: var(--text-muted); }
+
+    .glass-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-neon);
+      border-radius: 16px;
+      backdrop-filter: blur(14px);
+      padding: 18px 20px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .section-title { font-size: 17px; font-weight: 700; color: #fff; }
+
+    .btn-neon {
+      background: linear-gradient(135deg, #7e22ce, #581c87);
+      color: #fff;
+      border: 1px solid var(--border-bright);
+      padding: 8px 16px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-neon:hover { background: linear-gradient(135deg, #9333ea, #6b21a8); box-shadow: 0 0 18px rgba(168, 85, 247, 0.5); }
+
+    .btn-ghost {
+      background: rgba(147, 51, 234, 0.14);
+      color: var(--purple-light);
+      border: 1px solid var(--border-neon);
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-ghost:hover { background: rgba(147, 51, 234, 0.28); color: #fff; }
+
+    .staff-only { display: none; }
+    body.is-admin .staff-only { display: inline-flex; }
+
+    .announcement-form {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(168, 85, 247, 0.22);
+    }
+
+    .announcement-form.open { display: flex; }
+
+    .cosmic-input, .cosmic-textarea {
+      width: 100%;
+      background: rgba(10, 5, 24, 0.88);
+      border: 1px solid var(--border-neon);
+      border-radius: 11px;
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .cosmic-textarea { min-height: 70px; resize: vertical; }
+
+    .announcements-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+
+    .announcement-item {
+      background: rgba(12, 6, 28, 0.78);
+      border: 1px solid rgba(168, 85, 247, 0.26);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .announcement-item h3 { font-size: 15px; font-weight: 700; color: #f3e8ff; margin-bottom: 4px; overflow-wrap: anywhere; }
+    .announcement-item p { font-size: 13px; color: #d8b4fe; overflow-wrap: anywhere; word-break: break-word; }
+
+    .accordion-toggle {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(90deg, rgba(88, 28, 135, 0.45), rgba(30, 14, 62, 0.85));
+      border: 1px solid var(--border-bright);
+      border-radius: 15px;
+      padding: 15px 20px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .arrow-icon { transition: transform 0.25s ease; font-size: 13px; color: var(--purple-light); }
+    .accordion-toggle.active .arrow-icon { transform: rotate(180deg); }
+
+    .panel-body { display: none; margin-top: 12px; }
+    .panel-body.open { display: block; }
+
+    .duty-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .duty-chip {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(12, 6, 28, 0.8);
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      color: #e9d5ff;
+      font-size: 13px;
+      text-align: left;
+      cursor: default;
+    }
+
+    body.is-admin .duty-chip { cursor: pointer; }
+    body.is-admin .duty-chip:hover { border-color: var(--border-bright); }
+
+    .duty-chip.active {
+      background: linear-gradient(135deg, rgba(147, 51, 234, 0.65), rgba(88, 28, 135, 0.75));
+      border-color: #e9d5ff;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .pickers-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .custom-picker { position: relative; }
+
+    .picker-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 150px;
+      background: rgba(11, 5, 26, 0.92);
+      border: 1px solid var(--border-neon);
+      border-radius: 11px;
+      padding: 9px 14px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .subject-trigger { min-width: 240px; }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 50;
+      background: rgba(13, 6, 30, 0.98);
+      border: 1px solid var(--border-bright);
+      border-radius: 13px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+      display: none;
+    }
+
+    .dropdown-menu.open { display: block; }
+    .subject-menu { width: 290px; max-height: 230px; overflow-y: auto; padding: 6px; }
+
+    .subject-option {
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      color: #ede9fe;
+      cursor: pointer;
+    }
+
+    .subject-option:hover { background: rgba(147, 51, 234, 0.3); }
+    .subject-option.selected { background: rgba(147, 51, 234, 0.65); color: #fff; font-weight: 700; }
+
+    .calendar-menu { width: 270px; padding: 12px; }
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-month-title { font-size: 14px; font-weight: 700; }
+    .cal-nav-btn { background: rgba(147, 51, 234, 0.22); border: 1px solid var(--border-neon); color: #fff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; }
+    .cal-weekdays, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-weekdays span { font-size: 11px; color: var(--text-muted); }
+    .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .cal-day:hover { background: rgba(168, 85, 247, 0.35); }
+    .cal-day.other-month { color: rgba(167, 139, 250, 0.35); }
+    .cal-day.today { border: 1px solid #38bdf8; color: #7dd3fc; }
+    .cal-day.selected { background: #9333ea; color: #fff; font-weight: 700; }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(168, 85, 247, 0.22);
+    }
+
+    .counters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stat-pill { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .stat-present { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green-text); }
+    .stat-absent { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red-text); }
+    .stat-excused { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber-text); }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th { text-align: left; padding: 10px 12px; font-size: 14px; color: var(--purple-light); border-bottom: 1px solid rgba(168, 85, 247, 0.3); }
+    thead th:last-child { text-align: right; padding-right: 18px; }
+    tbody tr { border-bottom: 1px solid rgba(168, 85, 247, 0.14); }
+    body.is-admin tbody tr { cursor: pointer; }
+    body.is-admin tbody tr:hover { background: rgba(147, 51, 234, 0.14); }
+    tbody td { padding: 10px 12px; font-size: 15px; }
+    .col-num { width: 65px; color: var(--text-muted); }
+    .col-name { font-weight: 600; color: #fff; }
+    .col-status { text-align: right; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 132px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status-present { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green-text); }
+    .status-absent { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red-text); }
+    .status-excused { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber-text); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 1, 10, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: #120926;
+      border: 1px solid var(--border-bright);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 0 36px rgba(147, 51, 234, 0.45);
+    }
+
+    .modal-box h3 { font-size: 18px; margin-bottom: 8px; }
+    .modal-box p { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
+    .pin-error { color: #fca5a5; font-size: 13px; margin-top: 8px; min-height: 18px; }
+
+    .spark {
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      background: #c084fc;
+      box-shadow: 0 0 8px #c084fc;
+      animation: sparkFly 0.5s ease-out forwards;
+    }
+
+    @keyframes sparkFly {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+
+  <div class="container">
+    <div class="top-bar">
+      <div class="sync-pill" id="syncStatus">🟡 Подключение к облаку...</div>
+      <button type="button" class="btn-ghost" id="authBtn">🔒 Войти как староста</button>
+    </div>
+
+    <header>
+      <div class="badge">ОБПОУ «КГПК» • ПОЖАРНАЯ БЕЗОПАСНОСТЬ</div>
+      <h1>СТАРОСТЫ • Группа ПБ-17</h1>
+      <p class="subtitle">Онлайн-журнал старосты • Руководитель группы: Макаров А.В.</p>
+    </header>
+
+    <section class="glass-panel">
+      <div class="section-header">
+        <div class="section-title">📢 Объявления группы ПБ-17</div>
+        <button type="button" class="btn-neon staff-only" id="toggleFormBtn">+ Добавить объявление</button>
+      </div>
+
+      <div class="announcement-form" id="announcementForm">
+        <input type="text" id="annTitle" class="cosmic-input" placeholder="Заголовок объявления" />
+        <textarea id="annText" class="cosmic-textarea" placeholder="Текст объявления для группы ПБ-17..."></textarea>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn-ghost" id="cancelAnnBtn">Отмена</button>
+          <button type="button" class="btn-neon" id="publishAnnBtn">Опубликовать</button>
+        </div>
+      </div>
+
+      <div class="announcements-list" id="announcementsList"></div>
+    </section>
+
+    <section>
+      <button type="button" class="accordion-toggle" id="dutyToggle">
+        <span id="dutyHeaderTitle">🧹 Дежурство по группе: Анисимов, Атабекян</span>
+        <span class="arrow-icon">▼</span>
+      </button>
+
+      <div class="glass-panel panel-body" id="dutyBody">
+        <div class="section-header">
+          <span style="font-size:13px; color:var(--text-muted);" id="dutyHint">Текущие дежурные выделены фиолетовым</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-neon staff-only" id="nextDutyBtn">Следующая пара по списку →</button>
+            <button type="button" class="btn-ghost" id="copyDutyBtn">📋 Скопировать дежурных</button>
+          </div>
+        </div>
+        <div class="duty-grid" id="dutyGrid"></div>
+      </div>
+    </section>
+
+    <section>
+      <button type="button" class="accordion-toggle active" id="attendanceToggle">
+        <span>📋 Открыть журнал посещаемости (33 студента)</span>
+        <span class="arrow-icon">▼</span>
+      </button>
+
+      <div class="glass-panel panel-body open" id="attendanceBody">
+        <div class="controls-row">
+          <div class="pickers-group">
+            <div class="custom-picker">
+              <button type="button" class="picker-trigger" id="dateTrigger">
+                <span id="selectedDateText">03.12.2026</span>
+                <span>📅</span>
+              </button>
+              <div class="dropdown-menu calendar-menu" id="calendarMenu">
+                <div class="cal-header">
+                  <button type="button" class="cal-nav-btn" id="prevMonthBtn">‹</button>
+                  <span class="cal-month-title" id="calMonthTitle">Декабрь 2026</span>
+                  <button type="button" class="cal-nav-btn" id="nextMonthBtn">›</button>
+                </div>
+                <div class="cal-weekdays">
+                  <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+                </div>
+                <div class="cal-days" id="calDays"></div>
+              </div>
+            </div>
+
+            <div class="custom-picker">
+              <button type="button" class="picker-trigger subject-trigger" id="subjectTrigger">
+                <span id="selectedSubjectText">Русский язык</span>
+                <span>▼</span>
+              </button>
+              <div class="dropdown-menu subject-menu" id="subjectMenu"></div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-neon" id="copyReportBtn">📋 Скопировать отчет</button>
+        </div>
+
+        <div class="stats-bar">
+          <div class="counters">
+            <span class="stat-pill stat-present" id="countPresent">На месте: 33</span>
+            <span class="stat-pill stat-absent" id="countAbsent">Н (не был): 0</span>
+            <span class="stat-pill stat-excused" id="countExcused">У (уваж.): 0</span>
+          </div>
+          <button type="button" class="btn-ghost staff-only" id="markAllBtn">Отметить всех присутствующими</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th class="col-num">№ п/п</th>
+              <th>Фамилия</th>
+              <th>Посещаемость</th>
+            </tr>
+          </thead>
+          <tbody id="studentsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal-box">
+      <h3>Вход для старосты</h3>
+      <p>Введите PIN-код, чтобы ставить «Н», менять дежурных и публиковать объявления</p>
+      <input type="password" id="pinInput" class="cosmic-input" placeholder="PIN-код" inputmode="numeric" style="text-align:center; font-size:18px; letter-spacing:4px;" />
+      <div class="pin-error" id="pinError"></div>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:8px;">
+        <button type="button" class="btn-ghost" id="closePinBtn">Отмена</button>
+        <button type="button" class="btn-neon" id="submitPinBtn">Войти</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SUPABASE_URL = "https://jgghivzrvfepnlqzfwfr.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_EufSsBZIjoLZzaVDS-8D9Q_pQl1XIOA";
+      const ADMIN_PIN = "22021981";
+
+      const students = [
+        "Анисимов", "Атабекян", "Атабекян", "Батылин", "Ванин",
+        "Евсеенков", "Евсеенков", "Еськов", "Жарких", "Зиновьев",
+        "Каплин", "Капранов", "Комарицких", "Кучкин", "Лободов",
+        "Марущенко", "Мезенцев", "Муханов", "Никулин", "Осипов",
+        "Панин", "Петрухин", "Репетенко", "Романов", "Сигида",
+        "Спиваков", "Субботин", "Таничев", "Тертов", "Харланов",
+        "Чаплыгин", "Чопов", "Юматов"
+      ];
+
+      const subjects = [
+        "Русский язык",
+        "Математика",
+        "Информатика",
+        "История",
+        "Физика",
+        "Биология",
+        "Физическая культура",
+        "Основы безопасности и защиты Родины",
+        "Основы исследовательской проектной деятельности"
+      ];
+
+      const monthsRu = [
+        "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+        "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+      ];
+
+      let state = {
+        attendance: {},
+        duty: [0, 1],
+        announcements: [
+          {
+            id: 1,
+            title: "Добро пожаловать в онлайн-журнал группы ПБ-17",
+            text: "Староста отмечает посещаемость и дежурных в реальном времени. Руководитель группы (Макаров А.В.) и студенты видят актуальные данные сразу при открытии ссылки."
+          }
+        ]
+      };
+
+      let isAdmin = sessionStorage.getItem("pb17_admin") === "1";
+      let selectedDate = new Date();
+      let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      let selectedSubject = subjects[0];
+      let isSaving = false;
+
+      const syncStatus = document.getElementById("syncStatus");
+
+      function updateAdminUI() {
+        document.body.classList.toggle("is-admin", isAdmin);
+        const authBtn = document.getElementById("authBtn");
+        authBtn.textContent = isAdmin ? "🔓 Режим старосты (Выйти)" : "🔒 Войти как староста";
+        document.getElementById("dutyHint").textContent = isAdmin
+          ? "Нажмите на фамилию, чтобы назначить или снять дежурного"
+          : "Актуальный список дежурных (редактирование доступно старосте)";
+      }
+
+      async function loadFromCloud() {
+        if (isSaving) return;
+        try {
+          const res = await fetch(SUPABASE_URL + "/rest/v1/journal?id=eq.main&select=data", {
+            headers: {
+              "apikey": SUPABASE_KEY,
+              "Authorization": "Bearer " + SUPABASE_KEY
+            }
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const rows = await res.json();
+          if (rows && rows.length > 0 && rows[0].data) {
+            const d = rows[0].data;
+            if (d.attendance) state.attendance = d.attendance;
+            if (Array.isArray(d.duty)) state.duty = d.duty;
+            if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
+          }
+          syncStatus.textContent = "🟢 Онлайн-синхронизация";
+          renderAll();
+        } catch (err) {
+          syncStatus.textContent = "🟡 Сохранено локально";
+        }
+      }
+
+      async function saveToCloud() {
+        isSaving = true;
+        syncStatus.textContent = "⏳ Сохранение в облако...";
+        try {
+          const res = await fetch(SUPABASE_URL + "/rest/v1/journal?id=eq.main", {
+            method: "PATCH",
+            headers: {
+              "apikey": SUPABASE_KEY,
+              "Authorization": "Bearer " + SUPABASE_KEY,
+              "Content-Type": "application/json",
+              "Prefer": "return=minimal"
+            },
+            body: JSON.stringify({ data: state })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          syncStatus.textContent = "🟢 Онлайн-синхронизация";
+        } catch (err) {
+          syncStatus.textContent = "🟡 Ошибка сети (проверьте интернет)";
+        } finally {
+          isSaving = false;
+        }
+      }
+
+      function formatDate(d) {
+        return String(d.getDate()).padStart(2, "0") + "." +
+               String(d.getMonth() + 1).padStart(2, "0") + "." +
+               d.getFullYear();
+      }
+
+      function getRecordKey() {
+        return formatDate(selectedDate) + "__" + selectedSubject;
+      }
+
+      function getCurrentStatuses() {
+        const key = getRecordKey();
+        if (!state.attendance[key]) {
+          state.attendance[key] = new Array(students.length).fill(0);
+        }
+        return state.attendance[key];
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      const authBtn = document.getElementById("authBtn");
+      const pinModal = document.getElementById("pinModal");
+      const pinInput = document.getElementById("pinInput");
+      const pinError = document.getElementById("pinError");
+
+      authBtn.addEventListener("click", function () {
+        if (isAdmin) {
+          isAdmin = false;
+          sessionStorage.removeItem("pb17_admin");
+          updateAdminUI();
+          renderAll();
+        } else {
+          pinInput.value = "";
+          pinError.textContent = "";
+          pinModal.classList.add("open");
+          setTimeout(function () { pinInput.focus(); }, 50);
+        }
+      });
+
+      document.getElementById("closePinBtn").addEventListener("click", function () {
+        pinModal.classList.remove("open");
+      });
+
+      function checkPin() {
+        if (pinInput.value.trim() === ADMIN_PIN) {
+          isAdmin = true;
+          sessionStorage.setItem("pb17_admin", "1");
+          pinModal.classList.remove("open");
+          updateAdminUI();
+          renderAll();
+        } else {
+          pinError.textContent = "Неверный PIN-код";
+        }
+      }
+
+      document.getElementById("submitPinBtn").addEventListener("click", checkPin);
+      pinInput.addEventListener("keydown", function (e) { if (e.key === "Enter") checkPin(); });
+
+      const toggleFormBtn = document.getElementById("toggleFormBtn");
+      const announcementForm = document.getElementById("announcementForm");
+      const announcementsList = document.getElementById("announcementsList");
+
+      toggleFormBtn.addEventListener("click", function () {
+        announcementForm.classList.toggle("open");
+      });
+
+      document.getElementById("cancelAnnBtn").addEventListener("click", function () {
+        announcementForm.classList.remove("open");
+      });
+
+      document.getElementById("publishAnnBtn").addEventListener("click", function () {
+        if (!isAdmin) return;
+        const title = document.getElementById("annTitle").value.trim();
+        const text = document.getElementById("annText").value.trim();
+        if (!title && !text) return;
+        state.announcements.unshift({
+          id: Date.now(),
+          title: title || "Объявление группы ПБ-17",
+          text: text
+        });
+        document.getElementById("annTitle").value = "";
+        document.getElementById("annText").value = "";
+        announcementForm.classList.remove("open");
+        renderAnnouncements();
+        saveToCloud();
+      });
+
+      function renderAnnouncements() {
+        announcementsList.innerHTML = "";
+        state.announcements.forEach(function (item) {
+          const div = document.createElement("div");
+          div.className = "announcement-item";
+          div.innerHTML = `
+            <div>
+              <h3>${escapeHtml(item.title)}</h3>
+              <p>${escapeHtml(item.text)}</p>
+            </div>
+            <button type="button" class="btn-ghost staff-only" data-del="${item.id}" style="padding:5px 10px; font-size:12px;">Удалить</button>
+          `;
+          announcementsList.appendChild(div);
+        });
+
+        announcementsList.querySelectorAll("[data-del]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!isAdmin) return;
+            const id = Number(btn.getAttribute("data-del"));
+            state.announcements = state.announcements.filter(function (a) { return a.id !== id; });
+            renderAnnouncements();
+            saveToCloud();
+          });
+        });
+      }
+
+      const dutyToggle = document.getElementById("dutyToggle");
+      const dutyBody = document.getElementById("dutyBody");
+      const dutyGrid = document.getElementById("dutyGrid");
+      const dutyHeaderTitle = document.getElementById("dutyHeaderTitle");
+
+      dutyToggle.addEventListener("click", function () {
+        const opened = dutyBody.classList.toggle("open");
+        dutyToggle.classList.toggle("active", opened);
+      });
+
+      function renderDuty() {
+        const names = state.duty.map(function (i) { return students[i]; }).filter(Boolean);
+        dutyHeaderTitle.textContent = "🧹 Дежурство по группе: " + (names.length ? names.join(", ") : "не выбраны");
+
+        dutyGrid.innerHTML = "";
+        students.forEach(function (surname, idx) {
+          const btn = document.createElement("div");
+          btn.className = "duty-chip" + (state.duty.includes(idx) ? " active" : "");
+          btn.textContent = (idx + 1) + ". " + surname;
+          btn.addEventListener("click", function () {
+            if (!isAdmin) return;
+            if (state.duty.includes(idx)) {
+              state.duty = state.duty.filter(function (i) { return i !== idx; });
+            } else {
+              state.duty.push(idx);
+            }
+            renderDuty();
+            saveToCloud();
+          });
+          dutyGrid.appendChild(btn);
+        });
+      }
+
+      document.getElementById("nextDutyBtn").addEventListener("click", function () {
+        if (!isAdmin) return;
+        const last = state.duty.length ? Math.max.apply(null, state.duty) : -1;
+        const next1 = (last + 1) % students.length;
+        const next2 = (last + 2) % students.length;
+        state.duty = [next1, next2];
+        renderDuty();
+        saveToCloud();
+      });
+
+      document.getElementById("copyDutyBtn").addEventListener("click", function () {
+        const names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
+        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):
+" + (names.length ? names.join("\n") : "Не назначены");
+        if (navigator.clipboard) navigator.clipboard.writeText(text);
+        const btn = document.getElementById("copyDutyBtn");
+        btn.textContent = "✓ Скопировано!";
+        setTimeout(function () { btn.textContent = "📋 Скопировать дежурных"; }, 1600);
+      });
+
+      const attendanceToggle = document.getElementById("attendanceToggle");
+      const attendanceBody = document.getElementById("attendanceBody");
+
+      attendanceToggle.addEventListener("click", function () {
+        const opened = attendanceBody.classList.toggle("open");
+        attendanceToggle.classList.toggle("active", opened);
+      });
+
+      const dateTrigger = document.getElementById("dateTrigger");
+      const calendarMenu = document.getElementById("calendarMenu");
+      const selectedDateText = document.getElementById("selectedDateText");
+      const calMonthTitle = document.getElementById("calMonthTitle");
+      const calDays = document.getElementById("calDays");
+
+      selectedDateText.textContent = formatDate(selectedDate);
+
+      function renderCalendar() {
+        const year = viewDate.getFullYear();
+        const month = viewDate.getMonth();
+        calMonthTitle.textContent = monthsRu[month] + " " + year;
+        calDays.innerHTML = "";
+
+        const firstDay = new Date(year, month, 1);
+        let startWeekday = firstDay.getDay() - 1;
+        if (startWeekday < 0) startWeekday = 6;
+
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const daysInPrevMonth = new Date(year, month, 0).getDate();
+        const today = new Date();
+
+        for (let i = startWeekday - 1; i >= 0; i--) {
+          const cell = document.createElement("div");
+          cell.className = "cal-day other-month";
+          cell.textContent = daysInPrevMonth - i;
+          calDays.appendChild(cell);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const cell = document.createElement("div");
+          cell.className = "cal-day";
+          cell.textContent = day;
+          if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) cell.classList.add("today");
+          if (day === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear()) cell.classList.add("selected");
+
+          cell.addEventListener("click", function (e) {
+            e.stopPropagation();
+            selectedDate = new Date(year, month, day);
+            selectedDateText.textContent = formatDate(selectedDate);
+            calendarMenu.classList.remove("open");
+            renderCalendar();
+            renderTable();
+          });
+          calDays.appendChild(cell);
+        }
+      }
+
+      dateTrigger.addEventListener("click", function (e) {
+        e.stopPropagation();
+        subjectMenu.classList.remove("open");
+        const opened = calendarMenu.classList.toggle("open");
+        if (opened) renderCalendar();
+      });
+
+      document.getElementById("prevMonthBtn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+        renderCalendar();
+      });
+
+      document.getElementById("nextMonthBtn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+        renderCalendar();
+      });
+
+      const subjectTrigger = document.getElementById("subjectTrigger");
+      const subjectMenu = document.getElementById("subjectMenu");
+      const selectedSubjectText = document.getElementById("selectedSubjectText");
+
+      function renderSubjects() {
+        subjectMenu.innerHTML = "";
+        subjects.forEach(function (subj) {
+          const item = document.createElement("div");
+          item.className = "subject-option" + (subj === selectedSubject ? " selected" : "");
+          item.textContent = subj;
+          item.addEventListener("click", function (e) {
+            e.stopPropagation();
+            selectedSubject = subj;
+            selectedSubjectText.textContent = subj;
+            subjectMenu.classList.remove("open");
+            renderSubjects();
+            renderTable();
+          });
+          subjectMenu.appendChild(item);
+        });
+      }
+
+      subjectTrigger.addEventListener("click", function (e) {
+        e.stopPropagation();
+        calendarMenu.classList.remove("open");
+        subjectMenu.classList.toggle("open");
+      });
+
+      document.addEventListener("click", function () {
+        calendarMenu.classList.remove("open");
+        subjectMenu.classList.remove("open");
+      });
+
+      const studentsTableBody = document.getElementById("studentsTableBody");
+      const statusLabels = [
+        { text: "✓ Присутствует", cls: "status-present" },
+        { text: "✕ Н (не был)", cls: "status-absent" },
+        { text: "! У (уваж.)", cls: "status-excused" }
+      ];
+
+      function renderTable() {
+        const statuses = getCurrentStatuses();
+        studentsTableBody.innerHTML = "";
+        let p = 0, a = 0, u = 0;
+
+        students.forEach(function (surname, idx) {
+          const st = statuses[idx] || 0;
+          if (st === 0) p++;
+          else if (st === 1) a++;
+          else u++;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td class="col-num">${idx + 1}.</td>
+            <td class="col-name">${surname}</td>
+            <td class="col-status"><span class="status-badge ${statusLabels[st].cls}">${statusLabels[st].text}</span></td>
+          `;
+
+          tr.addEventListener("click", function () {
+            if (!isAdmin) return;
+            statuses[idx] = (st + 1) % 3;
+            state.attendance[getRecordKey()] = statuses;
+            renderTable();
+            saveToCloud();
+          });
+
+          studentsTableBody.appendChild(tr);
+        });
+
+        document.getElementById("countPresent").textContent = "На месте: " + p;
+        document.getElementById("countAbsent").textContent = "Н (не был): " + a;
+        document.getElementById("countExcused").textContent = "У (уваж.): " + u;
+      }
+
+      document.getElementById("markAllBtn").addEventListener("click", function () {
+        if (!isAdmin) return;
+        state.attendance[getRecordKey()] = new Array(students.length).fill(0);
+        renderTable();
+        saveToCloud();
+      });
+
+      document.getElementById("copyReportBtn").addEventListener("click", function () {
+        const statuses = getCurrentStatuses();
+        const absentList = [];
+        const excusedList = [];
+        students.forEach(function (surname, idx) {
+          if (statuses[idx] === 1) absentList.push((idx + 1) + ". " + surname);
+          if (statuses[idx] === 2) excusedList.push((idx + 1) + ". " + surname);
+        });
+        const presentCount = students.length - absentList.length - excusedList.length;
+        const report = [
+          "Группа ПБ-17 | Дата: " + formatDate(selectedDate),
+          "Дисциплина: " + selectedSubject,
+          "Присутствуют: " + presentCount + " из " + students.length,
+          "Н (не были): " + (absentList.length ? absentList.join(", ") : "нет"),
+          "У (уважительная): " + (excusedList.length ? excusedList.join(", ") : "нет")
+        ].join("\n");
+
+        if (navigator.clipboard) navigator.clipboard.writeText(report);
+        const btn = document.getElementById("copyReportBtn");
+        btn.textContent = "✓ Отчет скопирован!";
+        setTimeout(function () { btn.textContent = "📋 Скопировать отчет"; }, 1600);
+      });
+
+      function renderAll() {
+        renderAnnouncements();
+        renderDuty();
+        renderTable();
+      }
+
+      document.addEventListener("click", function (e) {
+        for (let i = 0; i < 7; i++) {
+          const spark = document.createElement("div");
+          spark.className = "spark";
+          const angle = (Math.PI * 2 * i) / 7;
+          const dist = 24 + Math.random() * 24;
+          spark.style.left = e.clientX + "px";
+          spark.style.top = e.clientY + "px";
+          spark.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+          spark.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+          document.body.appendChild(spark);
+          setTimeout(function () { spark.remove(); }, 520);
+        }
+      });
+
+      const canvas = document.getElementById("starfield");
+      const ctx = canvas.getContext("2d");
+      let stars = [];
+
+      function initStars() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        stars = [];
+        for (let i = 0; i < 110; i++) {
+          stars.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 1.6 + 0.4,
+            alpha: Math.random(),
+            speed: Math.random() * 0.015 + 0.004
+          });
+        }
+      }
+
+      function animateStars() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        stars.forEach(function (s) {
+          s.alpha += s.speed;
+          if (s.alpha > 1 || s.alpha < 0.15) s.speed = -s.speed;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(233, 213, 255, " + s.alpha + ")";
+          ctx.fill();
+        });
+        requestAnimationFrame(animateStars);
+      }
+
+      window.addEventListener("resize", initStars);
+      initStars();
+      animateStars();
+      updateAdminUI();
+      renderSubjects();
+      renderCalendar();
+      renderAll();
+      loadFromCloud();
+      setInterval(loadFromCloud, 5000);
+    })();
+  </script>
+</body>
+</html>

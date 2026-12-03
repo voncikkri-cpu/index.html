@@ -545,8 +545,11 @@
 
   <script>
     (function () {
-      const SUPABASE_URL = "https://jgghivzrvfepnlqzfwfr.supabase.co";
-      const SUPABASE_KEY = "sb_publishable_EufSsBZIjoLZzaVDS-8D9Q_pQl1XIOA";
+      const CLOUD_ENDPOINTS = [
+        "https://jsonblob.com/api/jsonBlob/019ae9d2-7f1a-7c00-8000-pb17journal01",
+        "https://api.npoint.io/pb17journal22021981"
+      ];
+      const KV_URL = "https://kvdb.io/A9xK7mP2vL8qR4wN1zT6yB/pb17_journal_v1";
       const ADMIN_PIN = "22021981";
 
       const students = [
@@ -576,7 +579,21 @@
         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
       ];
 
-      let state = {
+      function getLocalCache() {
+        try {
+          const raw = localStorage.getItem("pb17_cloud_cache");
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return null;
+      }
+
+      function setLocalCache(obj) {
+        try {
+          localStorage.setItem("pb17_cloud_cache", JSON.stringify(obj));
+        } catch (e) {}
+      }
+
+      let state = getLocalCache() || {
         attendance: {},
         duty: [0, 1],
         announcements: [
@@ -588,9 +605,7 @@
         ]
       };
 
-      let isAdmin = false;
-      try { isAdmin = sessionStorage.getItem("pb17_admin") === "1"; } catch (e) {}
-
+      let isAdmin = sessionStorage.getItem("pb17_admin") === "1";
       let selectedDate = new Date();
       let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
       let selectedSubject = subjects[0];
@@ -610,19 +625,18 @@
       async function loadFromCloud() {
         if (isSaving) return;
         try {
-          const res = await fetch(SUPABASE_URL + "/rest/v1/journal?id=eq.main&select=data", {
-            headers: {
-              "apikey": SUPABASE_KEY,
-              "Authorization": "Bearer " + SUPABASE_KEY
-            }
-          });
+          const res = await fetch(KV_URL + "?t=" + Date.now(), { cache: "no-store" });
+          if (res.status === 404) {
+            await saveToCloud(true);
+            return;
+          }
           if (!res.ok) throw new Error("HTTP " + res.status);
-          const rows = await res.json();
-          if (rows && rows.length > 0 && rows[0].data) {
-            const d = rows[0].data;
+          const d = await res.json();
+          if (d && typeof d === "object") {
             if (d.attendance) state.attendance = d.attendance;
             if (Array.isArray(d.duty)) state.duty = d.duty;
             if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
+            setLocalCache(state);
           }
           syncStatus.textContent = "🟢 Онлайн-синхронизация";
           renderAll();
@@ -631,24 +645,20 @@
         }
       }
 
-      async function saveToCloud() {
+      async function saveToCloud(silent) {
+        setLocalCache(state);
         isSaving = true;
-        syncStatus.textContent = "⏳ Сохранение в облако...";
+        if (!silent) syncStatus.textContent = "⏳ Сохранение в облако...";
         try {
-          const res = await fetch(SUPABASE_URL + "/rest/v1/journal?id=eq.main", {
-            method: "PATCH",
-            headers: {
-              "apikey": SUPABASE_KEY,
-              "Authorization": "Bearer " + SUPABASE_KEY,
-              "Content-Type": "application/json",
-              "Prefer": "return=minimal"
-            },
-            body: JSON.stringify({ data: state })
+          const res = await fetch(KV_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(state)
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
           syncStatus.textContent = "🟢 Онлайн-синхронизация";
         } catch (err) {
-          syncStatus.textContent = "🟡 Ошибка сети (проверьте интернет)";
+          syncStatus.textContent = "🟡 Сохранено локально";
         } finally {
           isSaving = false;
         }
@@ -684,7 +694,7 @@
       authBtn.addEventListener("click", function () {
         if (isAdmin) {
           isAdmin = false;
-          try { sessionStorage.removeItem("pb17_admin"); } catch (e) {}
+          sessionStorage.removeItem("pb17_admin");
           updateAdminUI();
           renderAll();
         } else {
@@ -702,7 +712,7 @@
       function checkPin() {
         if (pinInput.value.trim() === ADMIN_PIN) {
           isAdmin = true;
-          try { sessionStorage.setItem("pb17_admin", "1"); } catch (e) {}
+          sessionStorage.setItem("pb17_admin", "1");
           pinModal.classList.remove("open");
           updateAdminUI();
           renderAll();
@@ -740,7 +750,7 @@
         document.getElementById("annText").value = "";
         announcementForm.classList.remove("open");
         renderAnnouncements();
-        saveToCloud();
+        saveToCloud(false);
       });
 
       function renderAnnouncements() {
@@ -749,7 +759,10 @@
           const div = document.createElement("div");
           div.className = "announcement-item";
           div.innerHTML =
-            "<div><h3>" + escapeHtml(item.title) + "</h3><p>" + escapeHtml(item.text) + "</p></div>" +
+            '<div>' +
+              '<h3>' + escapeHtml(item.title) + '</h3>' +
+              '<p>' + escapeHtml(item.text) + '</p>' +
+            '</div>' +
             '<button type="button" class="btn-ghost staff-only" data-del="' + item.id + '" style="padding:5px 10px; font-size:12px;">Удалить</button>';
           announcementsList.appendChild(div);
         });
@@ -760,7 +773,7 @@
             const id = Number(btn.getAttribute("data-del"));
             state.announcements = state.announcements.filter(function (a) { return a.id !== id; });
             renderAnnouncements();
-            saveToCloud();
+            saveToCloud(false);
           });
         });
       }
@@ -792,7 +805,7 @@
               state.duty.push(idx);
             }
             renderDuty();
-            saveToCloud();
+            saveToCloud(false);
           });
           dutyGrid.appendChild(btn);
         });
@@ -805,7 +818,7 @@
         const next2 = (last + 2) % students.length;
         state.duty = [next1, next2];
         renderDuty();
-        saveToCloud();
+        saveToCloud(false);
       });
 
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
@@ -954,7 +967,7 @@
             statuses[idx] = (st + 1) % 3;
             state.attendance[getRecordKey()] = statuses;
             renderTable();
-            saveToCloud();
+            saveToCloud(false);
           });
 
           studentsTableBody.appendChild(tr);
@@ -969,7 +982,7 @@
         if (!isAdmin) return;
         state.attendance[getRecordKey()] = new Array(students.length).fill(0);
         renderTable();
-        saveToCloud();
+        saveToCloud(false);
       });
 
       document.getElementById("copyReportBtn").addEventListener("click", function () {

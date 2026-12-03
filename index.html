@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg-deep: #05020d;
-      --bg-card: rgba(18, 10, 36, 0.82);
+      --bg-card: rgba(18, 10, 36, 0.8);
       --border-neon: rgba(168, 85, 247, 0.35);
       --border-bright: rgba(192, 132, 252, 0.75);
       --purple-main: #9333ea;
@@ -373,7 +373,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 1, 10, 0.82);
+      background: rgba(3, 1, 10, 0.8);
       backdrop-filter: blur(8px);
       display: none;
       align-items: center;
@@ -589,9 +589,7 @@
       };
 
       let isAdmin = false;
-      try {
-        isAdmin = sessionStorage.getItem("pb17_admin") === "1";
-      } catch (e) {}
+      try { isAdmin = sessionStorage.getItem("pb17_admin") === "1"; } catch (e) {}
 
       let selectedDate = new Date();
       let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
@@ -750,13 +748,9 @@
         state.announcements.forEach(function (item) {
           const div = document.createElement("div");
           div.className = "announcement-item";
-          div.innerHTML = `
-            <div>
-              <h3>${escapeHtml(item.title)}</h3>
-              <p>${escapeHtml(item.text)}</p>
-            </div>
-            <button type="button" class="btn-ghost staff-only" data-del="${item.id}" style="padding:5px 10px; font-size:12px;">Удалить</button>
-          `;
+          div.innerHTML =
+            "<div><h3>" + escapeHtml(item.title) + "</h3><p>" + escapeHtml(item.text) + "</p></div>" +
+            '<button type="button" class="btn-ghost staff-only" data-del="' + item.id + '" style="padding:5px 10px; font-size:12px;">Удалить</button>';
           announcementsList.appendChild(div);
         });
 
@@ -816,9 +810,7 @@
 
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
         const names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
-        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):
-" + (names.length ? names.join("
-") : "Не назначены");
+        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):\n" + (names.length ? names.join("\n") : "Не назначены");
         if (navigator.clipboard) navigator.clipboard.writeText(text);
         const btn = document.getElementById("copyDutyBtn");
         btn.textContent = "✓ Скопировано!";
@@ -952,11 +944,10 @@
           else u++;
 
           const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td class="col-num">${idx + 1}.</td>
-            <td class="col-name">${surname}</td>
-            <td class="col-status"><span class="status-badge ${statusLabels[st].cls}">${statusLabels[st].text}</span></td>
-          `;
+          tr.innerHTML =
+            '<td class="col-num">' + (idx + 1) + '.</td>' +
+            '<td class="col-name">' + surname + '</td>' +
+            '<td class="col-status"><span class="status-badge ' + statusLabels[st].cls + '">' + statusLabels[st].text + '</span></td>';
 
           tr.addEventListener("click", function () {
             if (!isAdmin) return;

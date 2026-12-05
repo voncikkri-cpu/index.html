@@ -92,8 +92,8 @@
       color: #e9d5ff;
     }
 
-    .btn-refresh {
-      background: rgba(15, 8, 32, 0.85);
+    .refresh-btn {
+      background: rgba(147, 51, 234, 0.2);
       border: 1px solid var(--border-neon);
       color: #e9d5ff;
       width: 32px;
@@ -104,12 +104,10 @@
       align-items: center;
       justify-content: center;
       font-size: 14px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.2s ease, background 0.2s ease;
     }
 
-    .btn-refresh:hover { border-color: var(--border-bright); }
-    .btn-refresh.spin { animation: spinOnce 0.5s linear; }
-    @keyframes spinOnce { 100% { transform: rotate(360deg); } }
+    .refresh-btn:hover { background: rgba(147, 51, 234, 0.4); transform: rotate(90deg); }
 
     header {
       text-align: center;
@@ -449,7 +447,7 @@
     <div class="top-bar">
       <div class="sync-group">
         <div class="sync-pill" id="syncStatus">🟡 Подключение...</div>
-        <button type="button" class="btn-refresh" id="manualRefreshBtn" title="Обновить данные сейчас">🔄</button>
+        <button type="button" class="refresh-btn" id="manualRefreshBtn" title="Обновить данные с сервера">🔄</button>
       </div>
       <button type="button" class="btn-ghost" id="authBtn">🔒 Войти как староста</button>
     </div>
@@ -507,7 +505,7 @@
           <div class="pickers-group">
             <div class="custom-picker">
               <button type="button" class="picker-trigger" id="dateTrigger">
-                <span id="selectedDateText">03.12.2026</span>
+                <span id="selectedDateText">05.12.2026</span>
                 <span>📅</span>
               </button>
               <div class="dropdown-menu calendar-menu" id="calendarMenu">
@@ -573,9 +571,12 @@
 
   <script>
     (function () {
-      const CLOUD_URL = "https://kvdb.io/A9x7kLmP2qR8vN4wZ6tB1y/pb17_journal_v2";
-      const LOCAL_KEY = "pb17_journal_backup_v2";
+      const CLOUD_ENDPOINTS = [
+        "https://kvdb.io/8kP4mN9wQ2xR7vL5jH3tY6/pb17_journal_main",
+        "https://jsonblob.com/api/jsonBlob/0193a1f2-8c4b-7e10-9a2d-5f8b3c1e7d90"
+      ];
       const ADMIN_PIN = "22021981";
+      const LOCAL_KEY = "pb17_journal_sync_v3";
 
       const students = [
         "Анисимов", "Атабекян", "Атабекян", "Батылин", "Ванин",
@@ -618,10 +619,12 @@
       };
 
       try {
-        const cached = localStorage.getItem(LOCAL_KEY);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed && typeof parsed === "object") state = Object.assign(state, parsed);
+        const saved = localStorage.getItem(LOCAL_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === "object") {
+            state = Object.assign(state, parsed);
+          }
         }
       } catch (e) {}
 
@@ -632,7 +635,10 @@
       let isSaving = false;
 
       const syncStatus = document.getElementById("syncStatus");
-      const refreshBtn = document.getElementById("manualRefreshBtn");
+
+      function saveLocal() {
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
+      }
 
       function updateAdminUI() {
         document.body.classList.toggle("is-admin", isAdmin);
@@ -643,72 +649,99 @@
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      function saveLocal() {
-        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
+      function fetchWithTimeout(url, options, ms) {
+        const controller = new AbortController();
+        const timer = setTimeout(function () { controller.abort(); }, ms || 4500);
+        const opts = Object.assign({}, options || {}, { signal: controller.signal, cache: "no-store" });
+        return fetch(url, opts).finally(function () { clearTimeout(timer); });
+      }
+
+      function applyRemoteData(d) {
+        if (!d || typeof d !== "object") return false;
+        const remoteTime = Number(d.updatedAt || 0);
+        if (remoteTime >= (state.updatedAt || 0)) {
+          state.updatedAt = remoteTime;
+          if (d.attendance) state.attendance = d.attendance;
+          if (Array.isArray(d.duty)) state.duty = d.duty;
+          if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
+          saveLocal();
+          renderAll();
+          return true;
+        }
+        return false;
       }
 
       async function loadFromCloud(manual) {
         if (isSaving) return;
-        if (manual) {
-          refreshBtn.classList.remove("spin");
-          void refreshBtn.offsetWidth;
-          refreshBtn.classList.add("spin");
-        }
+        if (manual) syncStatus.textContent = "⏳ Обновление...";
+        const bust = "?t=" + Date.now() + "_" + Math.random().toString(36).slice(2);
+
+        // 1. Try primary kvdb.io
         try {
-          const noCacheUrl = CLOUD_URL + "?t=" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-          const res = await fetch(noCacheUrl, {
-            method: "GET",
-            cache: "no-store"
-          });
-          if (res.status === 404) {
-            await saveToCloud();
+          const res = await fetchWithTimeout(CLOUD_ENDPOINTS[0] + bust, { method: "GET" }, 4500);
+          if (res.ok) {
+            const text = await res.text();
+            if (text && text.trim().startsWith("{")) {
+              applyRemoteData(JSON.parse(text));
+            }
+            syncStatus.textContent = "🟢 Онлайн-синхронизация";
             return;
           }
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const d = await res.json();
-          if (d && typeof d === "object") {
-            const remoteTime = Number(d.updatedAt || 0);
-            if (remoteTime >= Number(state.updatedAt || 0) || manual) {
-              state.updatedAt = remoteTime;
-              if (d.attendance) state.attendance = d.attendance;
-              if (Array.isArray(d.duty)) state.duty = d.duty;
-              if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
-              saveLocal();
-              renderAll();
-            }
+        } catch (e) {}
+
+        // 2. Fallback jsonblob.com
+        try {
+          const res2 = await fetchWithTimeout(CLOUD_ENDPOINTS[1] + bust, {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+          }, 4500);
+          if (res2.ok) {
+            const d2 = await res2.json();
+            applyRemoteData(d2);
+            syncStatus.textContent = "🟢 Онлайн-синхронизация";
+            return;
           }
-          syncStatus.textContent = "🟢 Онлайн-синхронизация";
-        } catch (err) {
-          syncStatus.textContent = "🟡 Сохранено локально";
-        }
+        } catch (e2) {}
+
+        syncStatus.textContent = "🟡 Локально (нет связи с облаком)";
       }
 
       async function saveToCloud() {
         state.updatedAt = Date.now();
         saveLocal();
         isSaving = true;
-        syncStatus.textContent = "⏳ Сохранение...";
+        syncStatus.textContent = "⏳ Сохранение в облако...";
+        const payload = JSON.stringify(state);
+        let okCount = 0;
+
         try {
-          const res = await fetch(CLOUD_URL + "?t=" + Date.now(), {
+          const r1 = await fetchWithTimeout(CLOUD_ENDPOINTS[0], {
             method: "POST",
-            cache: "no-store",
-            body: JSON.stringify(state)
-          });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          syncStatus.textContent = "🟢 Онлайн-синхронизация";
-        } catch (err) {
-          syncStatus.textContent = "🟡 Сохранено локально";
-        } finally {
-          isSaving = false;
-        }
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
+            body: payload
+          }, 5000);
+          if (r1.ok) okCount++;
+        } catch (e) {}
+
+        try {
+          const r2 = await fetchWithTimeout(CLOUD_ENDPOINTS[1], {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: payload
+          }, 5000);
+          if (r2.ok) okCount++;
+        } catch (e2) {}
+
+        isSaving = false;
+        syncStatus.textContent = okCount > 0 ? "🟢 Онлайн-синхронизация" : "🟡 Сохранено локально";
       }
 
-      refreshBtn.addEventListener("click", function () {
+      document.getElementById("manualRefreshBtn").addEventListener("click", function () {
         loadFromCloud(true);
       });
 
       document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) loadFromCloud(true);
+        if (!document.hidden) loadFromCloud(false);
       });
 
       function formatDate(d) {
@@ -805,12 +838,8 @@
         state.announcements.forEach(function (item) {
           const div = document.createElement("div");
           div.className = "announcement-item";
-          div.innerHTML =
-            "<div>" +
-              "<h3>" + escapeHtml(item.title) + "</h3>" +
-              "<p>" + escapeHtml(item.text) + "</p>" +
-            "</div>" +
-            "<button type=\"button\" class=\"btn-ghost staff-only\" data-del=\"" + item.id + "\" style=\"padding:5px 10px; font-size:12px;\">Удалить</button>";
+          div.innerHTML = "<div><h3>" + escapeHtml(item.title) + "</h3><p>" + escapeHtml(item.text) + "</p></div>" +
+            "<button type='button' class='btn-ghost staff-only' data-del='" + item.id + "' style='padding:5px 10px; font-size:12px;'>Удалить</button>";
           announcementsList.appendChild(div);
         });
 
@@ -870,7 +899,9 @@
 
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
         const names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
-        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):\n" + (names.length ? names.join("\n") : "Не назначены");
+        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):
+" + (names.length ? names.join("
+") : "Не назначены");
         if (navigator.clipboard) navigator.clipboard.writeText(text);
         const btn = document.getElementById("copyDutyBtn");
         btn.textContent = "✓ Скопировано!";
@@ -1004,10 +1035,9 @@
           else u++;
 
           const tr = document.createElement("tr");
-          tr.innerHTML =
-            "<td class=\"col-num\">" + (idx + 1) + ".</td>" +
-            "<td class=\"col-name\">" + surname + "</td>" +
-            "<td class=\"col-status\"><span class=\"status-badge " + statusLabels[st].cls + "\">" + statusLabels[st].text + "</span></td>";
+          tr.innerHTML = "<td class='col-num'>" + (idx + 1) + ".</td>" +
+            "<td class='col-name'>" + surname + "</td>" +
+            "<td class='col-status'><span class='status-badge " + statusLabels[st].cls + "'>" + statusLabels[st].text + "</span></td>";
 
           tr.addEventListener("click", function () {
             if (!isAdmin) return;
@@ -1047,7 +1077,8 @@
           "Присутствуют: " + presentCount + " из " + students.length,
           "Н (не были): " + (absentList.length ? absentList.join(", ") : "нет"),
           "У (уважительная): " + (excusedList.length ? excusedList.join(", ") : "нет")
-        ].join("\n");
+        ].join("
+");
 
         if (navigator.clipboard) navigator.clipboard.writeText(report);
         const btn = document.getElementById("copyReportBtn");
@@ -1116,7 +1147,7 @@
       renderCalendar();
       renderAll();
       loadFromCloud(false);
-      setInterval(function () { loadFromCloud(false); }, 3000);
+      setInterval(function () { loadFromCloud(false); }, 3500);
     })();
   </script>
 </body>

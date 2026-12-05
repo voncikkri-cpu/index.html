@@ -310,7 +310,8 @@
         const controller = new AbortController();
         const timer = setTimeout(function () { controller.abort(); }, 4500);
         try {
-          const url = SUPA_BASE + "?id=eq.main&select=data&nocache=" + Date.now();
+          const url = SUPA_BASE + "?id=eq.main&select=data";
+
           const res = await fetch(url, {
             method: "GET",
             cache: "no-store",

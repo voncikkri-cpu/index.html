@@ -240,10 +240,11 @@
 
   <script>
     (function () {
-      const CLOUD_API = "https://jsonstorage.net";
-      const KV_BACKUP = "https://kvdb.io";
+      const BUCKET_ID = "A9x7P2mK8vQ4nL6wR3tY5z";
+      const KEY_NAME = "pb17_journal_v5";
+      const CLOUD_ENDPOINT = "https://kvdb.io" + BUCKET_ID + "/" + KEY_NAME;
       const ADMIN_PIN = "22021981";
-      const LOCAL_KEY = "pb17_journal_cache_v3";
+      const LOCAL_KEY = "pb17_journal_cache_v5";
 
       const students = [
         "Анисимов", "Атабекян", "Атабекян", "Батылин", "Ванин",
@@ -305,81 +306,70 @@
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      function applyRemote(remote, forceRender) {
-        if (!remote || typeof remote !== "object") return;
-        if (!remote.updatedAt || remote.updatedAt >= (state.updatedAt || 0) || forceRender) {
-          if (remote.attendance) state.attendance = remote.attendance;
-          if (Array.isArray(remote.duty)) state.duty = remote.duty;
-          if (Array.isArray(remote.announcements) && remote.announcements.length > 0) state.announcements = remote.announcements;
-          if (remote.updatedAt) state.updatedAt = remote.updatedAt;
-          saveLocal();
-          renderAll();
-        }
-      }
-
-      async function loadFromCloud(forceRender) {
+      function loadFromCloud(forceRender) {
         if (isSaving) return;
-        const nocache = Date.now() + "_" + Math.random().toString(36).slice(2);
-        try {
-          const res = await fetch(CLOUD_API + "?t=" + nocache, { cache: "no-store" });
-          if (res.ok) {
-            const data = await res.json();
-            applyRemote(data, forceRender);
-            syncStatus.textContent = "🟢 Онлайн-синхронизация";
-            return;
-          }
-        } catch (e) {}
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", CLOUD_ENDPOINT, true);
+        xhr.setRequestHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        xhr.setRequestHeader("Pragma", "no-cache");
+        xhr.timeout = 6000;
 
-        try {
-          const res2 = await fetch(KV_BACKUP, {
-            method: "GET",
-            cache: "no-store",
-            headers: { "Cache-Control": "no-cache" }
-          });
-          if (res2.status === 404) {
+        xhr.onload = function () {
+          if (xhr.status === 404) {
             syncStatus.textContent = "🟢 Онлайн-синхронизация";
             return;
           }
-          if (res2.ok) {
-            const txt = await res2.text();
-            if (txt) applyRemote(JSON.parse(txt), forceRender);
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const remote = JSON.parse(xhr.responseText);
+              if (remote && typeof remote === "object") {
+                if (!remote.updatedAt || remote.updatedAt >= (state.updatedAt || 0) || forceRender) {
+                  if (remote.attendance) state.attendance = remote.attendance;
+                  if (Array.isArray(remote.duty)) state.duty = remote.duty;
+                  if (Array.isArray(remote.announcements) && remote.announcements.length > 0) state.announcements = remote.announcements;
+                  if (remote.updatedAt) state.updatedAt = remote.updatedAt;
+                  saveLocal();
+                  renderAll();
+                }
+              }
+            } catch (e) {}
             syncStatus.textContent = "🟢 Онлайн-синхронизация";
-            return;
+          } else {
+            syncStatus.textContent = "🟡 Локальный режим";
           }
-        } catch (e) {}
+        };
 
-        syncStatus.textContent = "🟡 Локальный режим";
+        xhr.onerror = xhr.ontimeout = function () {
+          syncStatus.textContent = "🟡 Локальный режим";
+        };
+
+        xhr.send();
       }
 
-      async function saveToCloud() {
+      function saveToCloud() {
         state.updatedAt = Date.now();
         saveLocal();
         isSaving = true;
         syncStatus.textContent = "⏳ Сохранение...";
-        const payload = JSON.stringify(state);
-        let ok = false;
 
-        try {
-          const r1 = await fetch(CLOUD_API + "?t=" + Date.now(), {
-            method: "PUT",
-            cache: "no-store",
-            headers: { "Content-Type": "application/json" },
-            body: payload
-          });
-          if (r1.ok) ok = true;
-        } catch (e) {}
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", CLOUD_ENDPOINT, true);
+        xhr.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
+        xhr.timeout = 6000;
 
-        try {
-          const r2 = await fetch(KV_BACKUP, {
-            method: "POST",
-            cache: "no-store",
-            body: payload
-          });
-          if (r2.ok) ok = true;
-        } catch (e) {}
+        xhr.onload = function () {
+          isSaving = false;
+          syncStatus.textContent = (xhr.status >= 200 && xhr.status < 300)
+            ? "🟢 Онлайн-синхронизация"
+            : "🟡 Сохранено локально";
+        };
 
-        isSaving = false;
-        syncStatus.textContent = ok ? "🟢 Онлайн-синхронизация" : "🟡 Сохранено локально";
+        xhr.onerror = xhr.ontimeout = function () {
+          isSaving = false;
+          syncStatus.textContent = "🟡 Сохранено локально";
+        };
+
+        xhr.send(JSON.stringify(state));
       }
 
       document.getElementById("manualSyncBtn").addEventListener("click", function () {

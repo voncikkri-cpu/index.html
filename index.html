@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg-deep: #05020d;
-      --bg-card: rgba(18, 10, 36, 0.82);
+      --bg-card: rgba(18, 10, 36, 0.8);
       --border-neon: rgba(168, 85, 247, 0.35);
       --border-bright: rgba(192, 132, 252, 0.75);
       --purple-main: #9333ea;
@@ -53,14 +53,7 @@
       padding: 20px 14px 60px;
     }
 
-    #starfield {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
+    #starfield { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 
     .container {
       max-width: 920px;
@@ -92,7 +85,7 @@
       gap: 8px;
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(15, 8, 32, 0.88);
+      background: rgba(15, 8, 32, 0.85);
       border: 1px solid var(--border-neon);
       font-size: 13px;
       font-weight: 600;
@@ -100,24 +93,22 @@
     }
 
     .refresh-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
       background: rgba(147, 51, 234, 0.2);
       border: 1px solid var(--border-neon);
       color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
       font-size: 14px;
       cursor: pointer;
-      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, background 0.2s ease;
     }
 
-    .refresh-btn:hover {
-      background: rgba(147, 51, 234, 0.45);
-      border-color: var(--border-bright);
-    }
+    .refresh-btn:hover { background: rgba(147, 51, 234, 0.4); }
+    .refresh-btn.spinning { transform: rotate(360deg); }
 
     header {
       text-align: center;
@@ -152,10 +143,7 @@
       margin-bottom: 6px;
     }
 
-    .subtitle {
-      font-size: 13px;
-      color: var(--text-muted);
-    }
+    .subtitle { font-size: 13px; color: var(--text-muted); }
 
     .glass-panel {
       background: var(--bg-card);
@@ -173,11 +161,7 @@
       gap: 12px;
     }
 
-    .section-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: #fff;
-    }
+    .section-title { font-size: 17px; font-weight: 700; color: #fff; }
 
     .btn-neon {
       background: linear-gradient(135deg, #7e22ce, #581c87);
@@ -191,10 +175,7 @@
       transition: all 0.18s ease;
     }
 
-    .btn-neon:hover {
-      background: linear-gradient(135deg, #9333ea, #6b21a8);
-      box-shadow: 0 0 18px rgba(168, 85, 247, 0.5);
-    }
+    .btn-neon:hover { background: linear-gradient(135deg, #9333ea, #6b21a8); box-shadow: 0 0 18px rgba(168, 85, 247, 0.5); }
 
     .btn-ghost {
       background: rgba(147, 51, 234, 0.14);
@@ -208,10 +189,7 @@
       transition: all 0.18s ease;
     }
 
-    .btn-ghost:hover {
-      background: rgba(147, 51, 234, 0.28);
-      color: #fff;
-    }
+    .btn-ghost:hover { background: rgba(147, 51, 234, 0.28); color: #fff; }
 
     .staff-only { display: none; }
     body.is-admin .staff-only { display: inline-flex; }
@@ -238,17 +216,9 @@
       outline: none;
     }
 
-    .cosmic-textarea {
-      min-height: 70px;
-      resize: vertical;
-    }
+    .cosmic-textarea { min-height: 70px; resize: vertical; }
 
-    .announcements-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 14px;
-    }
+    .announcements-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 
     .announcement-item {
       background: rgba(12, 6, 28, 0.78);
@@ -261,20 +231,8 @@
       gap: 12px;
     }
 
-    .announcement-item h3 {
-      font-size: 15px;
-      font-weight: 700;
-      color: #f3e8ff;
-      margin-bottom: 4px;
-      overflow-wrap: anywhere;
-    }
-
-    .announcement-item p {
-      font-size: 13px;
-      color: #d8b4fe;
-      overflow-wrap: anywhere;
-      word-break: break-word;
-    }
+    .announcement-item h3 { font-size: 15px; font-weight: 700; color: #f3e8ff; margin-bottom: 4px; overflow-wrap: anywhere; }
+    .announcement-item p { font-size: 13px; color: #d8b4fe; overflow-wrap: anywhere; word-break: break-word; }
 
     .accordion-toggle {
       width: 100%;
@@ -291,12 +249,7 @@
       cursor: pointer;
     }
 
-    .arrow-icon {
-      transition: transform 0.25s ease;
-      font-size: 13px;
-      color: var(--purple-light);
-    }
-
+    .arrow-icon { transition: transform 0.25s ease; font-size: 13px; color: var(--purple-light); }
     .accordion-toggle.active .arrow-icon { transform: rotate(180deg); }
 
     .panel-body { display: none; margin-top: 12px; }
@@ -339,13 +292,7 @@
       margin-bottom: 14px;
     }
 
-    .pickers-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
+    .pickers-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .custom-picker { position: relative; }
 
     .picker-trigger {
@@ -501,7 +448,7 @@
     <div class="top-bar">
       <div class="sync-group">
         <div class="sync-pill" id="syncStatus">🟡 Подключение...</div>
-        <button type="button" class="refresh-btn" id="manualRefreshBtn" title="Обновить данные из облака">🔄</button>
+        <button type="button" class="refresh-btn" id="manualSyncBtn" title="Обновить данные сейчас">🔄</button>
       </div>
       <button type="button" class="btn-ghost" id="authBtn">🔒 Войти как староста</button>
     </div>
@@ -625,10 +572,11 @@
 
   <script>
     (function () {
+      var SUPABASE_URL = "https://jgghivzrvfepnlqzfwfr.supabase.co";
+      var SUPABASE_KEY = "sb_publishable_EufSsBZIjoLZzaVDS-8D9Q_pQl1XIOA";
+      var KV_URL = "https://kvdb.io/A2x9kLpQ7mN4vR8wZt3y/pb17_journal_v3";
       var ADMIN_PIN = "22021981";
-      var STORAGE_KEY = "pb17_journal_v4";
-      var KVDB_PRIMARY = "https://kvdb.io/A7kP9mQx2vLr8nZw4tBs6c/pb17_main";
-      var KVDB_BACKUP = "https://kvdb.io/M3xR8vKp5nQw9zLt2bVc7d/pb17_main";
+      var LOCAL_KEY = "pb17_journal_backup_v4";
 
       var students = [
         "Анисимов", "Атабекян", "Атабекян", "Батылин", "Ванин",
@@ -657,7 +605,7 @@
         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
       ];
 
-      var defaultState = {
+      var state = {
         updatedAt: 0,
         attendance: {},
         duty: [0, 1],
@@ -670,7 +618,19 @@
         ]
       };
 
-      var state = loadLocalState();
+      try {
+        var savedLocal = localStorage.getItem(LOCAL_KEY);
+        if (savedLocal) {
+          var parsed = JSON.parse(savedLocal);
+          if (parsed && typeof parsed === "object") {
+            state.updatedAt = parsed.updatedAt || 0;
+            if (parsed.attendance) state.attendance = parsed.attendance;
+            if (Array.isArray(parsed.duty)) state.duty = parsed.duty;
+            if (Array.isArray(parsed.announcements) && parsed.announcements.length > 0) state.announcements = parsed.announcements;
+          }
+        }
+      } catch (e) {}
+
       var isAdmin = sessionStorage.getItem("pb17_admin") === "1";
       var selectedDate = new Date();
       var viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
@@ -678,30 +638,7 @@
       var isSaving = false;
 
       var syncStatus = document.getElementById("syncStatus");
-
-      function loadLocalState() {
-        try {
-          var raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object") {
-              return {
-                updatedAt: Number(parsed.updatedAt) || 0,
-                attendance: parsed.attendance || {},
-                duty: Array.isArray(parsed.duty) ? parsed.duty : [0, 1],
-                announcements: Array.isArray(parsed.announcements) && parsed.announcements.length ? parsed.announcements : defaultState.announcements
-              };
-            }
-          }
-        } catch (e) {}
-        return JSON.parse(JSON.stringify(defaultState));
-      }
-
-      function saveLocalState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
-      }
+      var manualSyncBtn = document.getElementById("manualSyncBtn");
 
       function updateAdminUI() {
         document.body.classList.toggle("is-admin", isAdmin);
@@ -712,93 +649,136 @@
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      function applyRemoteData(data) {
-        if (!data || typeof data !== "object") return false;
-        var remoteTs = Number(data.updatedAt) || 0;
-        var localTs = Number(state.updatedAt) || 0;
-        if (remoteTs >= localTs) {
-          state.updatedAt = remoteTs;
-          if (data.attendance) state.attendance = data.attendance;
-          if (Array.isArray(data.duty)) state.duty = data.duty;
-          if (Array.isArray(data.announcements) && data.announcements.length > 0) {
-            state.announcements = data.announcements;
-          }
-          saveLocalState();
-          renderAll();
+      function applyIncomingData(d) {
+        if (!d || typeof d !== "object") return false;
+        var remoteTime = d.updatedAt || 0;
+        if (remoteTime >= state.updatedAt || state.updatedAt === 0) {
+          state.updatedAt = remoteTime;
+          if (d.attendance) state.attendance = d.attendance;
+          if (Array.isArray(d.duty)) state.duty = d.duty;
+          if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
+          try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
           return true;
         }
         return false;
       }
 
-      async function fetchEndpoint(url) {
-        var res = await fetch(url, { method: "GET" });
-        if (res.status === 404) return { empty: true };
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        var text = await res.text();
-        if (!text) return { empty: true };
-        return { data: JSON.parse(text) };
-      }
-
-      async function postEndpoint(url, payload) {
-        var res = await fetch(url, {
-          method: "POST",
-          body: payload
+      function fetchWithTimeout(url, options, ms) {
+        return new Promise(function (resolve, reject) {
+          var timer = setTimeout(function () { reject(new Error("Timeout")); }, ms || 5000);
+          fetch(url, options).then(function (res) {
+            clearTimeout(timer);
+            resolve(res);
+          }).catch(function (err) {
+            clearTimeout(timer);
+            reject(err);
+          });
         });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return true;
       }
 
-      async function loadFromCloud(isManual) {
+      async function loadFromCloud(forceSpin) {
         if (isSaving) return;
-        if (isManual) syncStatus.textContent = "⏳ Обновление...";
+        if (forceSpin) manualSyncBtn.classList.add("spinning");
+        var stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        var loaded = false;
 
-        var endpoints = [KVDB_PRIMARY, KVDB_BACKUP];
-        var connected = false;
-
-        for (var i = 0; i < endpoints.length; i++) {
-          try {
-            var result = await fetchEndpoint(endpoints[i]);
-            connected = true;
-            if (result.data) {
-              applyRemoteData(result.data);
-            } else if (result.empty && Number(state.updatedAt) > 0) {
-              await postEndpoint(endpoints[i], JSON.stringify(state));
+        // 1. Supabase с анти-кэш параметром (работает в MAX и iOS Safari без кэша)
+        try {
+          var sbUrl = SUPABASE_URL + "/rest/v1/journal?id=eq.main&select=data&nocache=" + stamp;
+          var sbRes = await fetchWithTimeout(sbUrl, {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              "apikey": SUPABASE_KEY,
+              "Cache-Control": "no-cache, no-store, must-revalidate",
+              "Pragma": "no-cache"
             }
-            break;
-          } catch (err) {}
+          }, 4500);
+          if (sbRes.ok) {
+            var rows = await sbRes.json();
+            if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+              applyIncomingData(rows[0].data);
+            }
+            loaded = true;
+          }
+        } catch (e1) {}
+
+        // 2. Резервный KVDB если первый сервер недоступен
+        if (!loaded) {
+          try {
+            var kvRes = await fetchWithTimeout(KV_URL, {
+              method: "GET",
+              cache: "no-store"
+            }, 4500);
+            if (kvRes.ok) {
+              var txt = await kvRes.text();
+              if (txt && txt.trim().charAt(0) === "{") {
+                applyIncomingData(JSON.parse(txt));
+              }
+              loaded = true;
+            } else if (kvRes.status === 404) {
+              loaded = true;
+            }
+          } catch (e2) {}
         }
 
-        if (connected) {
+        if (loaded) {
           syncStatus.textContent = "🟢 Онлайн-синхронизация";
+          renderAll();
         } else {
           syncStatus.textContent = "🟡 Сохранено локально";
         }
+        setTimeout(function () { manualSyncBtn.classList.remove("spinning"); }, 400);
       }
 
       async function saveToCloud() {
-        state.updatedAt = Date.now();
-        saveLocalState();
         isSaving = true;
+        state.updatedAt = Date.now();
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
         syncStatus.textContent = "⏳ Сохранение в облако...";
+        var saved = false;
 
-        var payload = JSON.stringify(state);
-        var endpoints = [KVDB_PRIMARY, KVDB_BACKUP];
-        var savedCount = 0;
+        // 1. Сохранение в Supabase (POST upsert с prefer resolution=merge-duplicates)
+        try {
+          var sbSaveUrl = SUPABASE_URL + "/rest/v1/journal?on_conflict=id";
+          var sbRes = await fetchWithTimeout(sbSaveUrl, {
+            method: "POST",
+            cache: "no-store",
+            headers: {
+              "apikey": SUPABASE_KEY,
+              "Content-Type": "application/json",
+              "Prefer": "resolution=merge-duplicates,return=minimal"
+            },
+            body: JSON.stringify({ id: "main", data: state })
+          }, 5000);
+          if (sbRes.ok) saved = true;
+        } catch (e1) {}
 
-        for (var i = 0; i < endpoints.length; i++) {
-          try {
-            await postEndpoint(endpoints[i], payload);
-            savedCount++;
-          } catch (err) {}
-        }
+        // 2. Дублирование в KVDB для надежности
+        try {
+          var kvRes = await fetchWithTimeout(KV_URL, {
+            method: "POST",
+            cache: "no-store",
+            body: JSON.stringify(state)
+          }, 5000);
+          if (kvRes.ok) saved = true;
+        } catch (e2) {}
 
+        syncStatus.textContent = saved ? "🟢 Онлайн-синхронизация" : "🟡 Сохранено локально";
         isSaving = false;
-        if (savedCount > 0) {
-          syncStatus.textContent = "🟢 Онлайн-синхронизация";
-        } else {
-          syncStatus.textContent = "🟡 Сохранено локально";
-        }
       }
+
+      manualSyncBtn.addEventListener("click", function () {
+        loadFromCloud(true);
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) loadFromCloud(false);
+      });
+
+      window.addEventListener("focus", function () {
+        loadFromCloud(false);
+      });
 
       function formatDate(d) {
         return String(d.getDate()).padStart(2, "0") + "." +
@@ -817,23 +797,6 @@
         }
         return state.attendance[key];
       }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
-      }
-
-      document.getElementById("manualRefreshBtn").addEventListener("click", function () {
-        loadFromCloud(true);
-      });
-
-      document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) {
-          loadFromCloud(false);
-        }
-      });
 
       var authBtn = document.getElementById("authBtn");
       var pinModal = document.getElementById("pinModal");
@@ -871,9 +834,7 @@
       }
 
       document.getElementById("submitPinBtn").addEventListener("click", checkPin);
-      pinInput.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") checkPin();
-      });
+      pinInput.addEventListener("keydown", function (e) { if (e.key === "Enter") checkPin(); });
 
       var toggleFormBtn = document.getElementById("toggleFormBtn");
       var announcementForm = document.getElementById("announcementForm");
@@ -917,7 +878,6 @@
           p.textContent = item.text;
           textWrap.appendChild(h3);
           textWrap.appendChild(p);
-          div.appendChild(textWrap);
 
           var delBtn = document.createElement("button");
           delBtn.type = "button";
@@ -931,8 +891,9 @@
             renderAnnouncements();
             saveToCloud();
           });
-          div.appendChild(delBtn);
 
+          div.appendChild(textWrap);
+          div.appendChild(delBtn);
           announcementsList.appendChild(div);
         });
       }
@@ -954,11 +915,11 @@
         dutyGrid.innerHTML = "";
         students.forEach(function (surname, idx) {
           var btn = document.createElement("div");
-          btn.className = "duty-chip" + (state.duty.indexOf(idx) !== -1 ? " active" : "");
+          btn.className = "duty-chip" + (state.duty.includes(idx) ? " active" : "");
           btn.textContent = (idx + 1) + ". " + surname;
           btn.addEventListener("click", function () {
             if (!isAdmin) return;
-            if (state.duty.indexOf(idx) !== -1) {
+            if (state.duty.includes(idx)) {
               state.duty = state.duty.filter(function (i) { return i !== idx; });
             } else {
               state.duty.push(idx);
@@ -982,7 +943,7 @@
 
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
         var names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
-        var text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "): " + (names.length ? names.join(", ") : "не назначены");
+        var text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):\n" + (names.length ? names.join("\n") : "Не назначены");
         if (navigator.clipboard) navigator.clipboard.writeText(text);
         var btn = document.getElementById("copyDutyBtn");
         btn.textContent = "✓ Скопировано!";
@@ -1129,6 +1090,7 @@
 
           var tdStatus = document.createElement("td");
           tdStatus.className = "col-status";
+
           var badge = document.createElement("span");
           badge.className = "status-badge " + statusLabels[st].cls;
           badge.textContent = statusLabels[st].text;
@@ -1201,9 +1163,7 @@
           spark.style.setProperty("--dx", Math.cos(angle) * dist + "px");
           spark.style.setProperty("--dy", Math.sin(angle) * dist + "px");
           document.body.appendChild(spark);
-          (function (el) {
-            setTimeout(function () { el.remove(); }, 520);
-          })(spark);
+          setTimeout(function () { spark.remove(); }, 520);
         }
       });
 
@@ -1247,7 +1207,7 @@
       renderCalendar();
       renderAll();
       loadFromCloud(false);
-      setInterval(function () { loadFromCloud(false); }, 4000);
+      setInterval(function () { loadFromCloud(false); }, 3000);
     })();
   </script>
 </body>

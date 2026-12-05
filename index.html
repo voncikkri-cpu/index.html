@@ -79,8 +79,7 @@
     .sync-group {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .sync-pill {
@@ -89,28 +88,29 @@
       gap: 8px;
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(15, 8, 32, 0.88);
+      background: rgba(15, 8, 32, 0.85);
       border: 1px solid var(--border-neon);
       font-size: 13px;
       font-weight: 600;
       color: #e9d5ff;
     }
 
-    .refresh-btn {
-      background: rgba(147, 51, 234, 0.2);
+    .btn-refresh {
+      background: rgba(147, 51, 234, 0.22);
       border: 1px solid var(--border-neon);
-      color: #e9d5ff;
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .refresh-btn:hover {
-      background: rgba(147, 51, 234, 0.4);
       color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, background 0.2s ease;
     }
+
+    .btn-refresh:hover { background: rgba(147, 51, 234, 0.45); transform: rotate(90deg); }
 
     header {
       text-align: center;
@@ -174,9 +174,10 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.18s ease;
     }
 
-    .btn-neon:hover { background: linear-gradient(135deg, #9333ea, #6b21a8); }
+    .btn-neon:hover { background: linear-gradient(135deg, #9333ea, #6b21a8); box-shadow: 0 0 18px rgba(168, 85, 247, 0.5); }
 
     .btn-ghost {
       background: rgba(147, 51, 234, 0.14);
@@ -187,6 +188,7 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.18s ease;
     }
 
     .btn-ghost:hover { background: rgba(147, 51, 234, 0.28); color: #fff; }
@@ -448,7 +450,7 @@
     <div class="top-bar">
       <div class="sync-group">
         <div class="sync-pill" id="syncStatus">🟡 Подключение...</div>
-        <button type="button" class="refresh-btn" id="manualRefreshBtn" title="Обновить из облака">🔄 Обновить</button>
+        <button type="button" class="btn-refresh" id="manualSyncBtn" title="Обновить данные сейчас">🔄</button>
       </div>
       <button type="button" class="btn-ghost" id="authBtn">🔒 Войти как староста</button>
     </div>
@@ -572,7 +574,7 @@
 
   <script>
     (function () {
-      const CLOUD_ENDPOINT = "https://kvdb.io/A9xK7mP2vR8nQ4wL6zT1yB/pb17_journal_v2";
+      const CLOUD_URL = "https://kvdb.io/A2x9kLmPqR7vBnM4zXwQ8p/pb17_journal_v3";
       const ADMIN_PIN = "22021981";
       const LOCAL_KEY = "pb17_journal_cache_v3";
 
@@ -634,6 +636,12 @@
 
       const syncStatus = document.getElementById("syncStatus");
 
+      function saveLocal() {
+        try {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
       function updateAdminUI() {
         document.body.classList.toggle("is-admin", isAdmin);
         const authBtn = document.getElementById("authBtn");
@@ -643,107 +651,75 @@
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      function saveLocal() {
+      async function loadFromCloud(forceRender) {
+        if (isSaving) return;
         try {
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-        } catch (e) {}
-      }
-
-      function loadFromCloud(forceUser) {
-        if (isSaving && !forceUser) return;
-        if (forceUser) {
-          syncStatus.textContent = "⏳ Проверка облака...";
-        }
-
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", CLOUD_ENDPOINT, true);
-        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-        xhr.timeout = 8000;
-
-        xhr.onreadystatechange = function () {
-          if (xhr.readyState !== 4) return;
-          if (xhr.status >= 200 && xhr.status < 300) {
-            const raw = (xhr.responseText || "").trim();
-            if (raw && raw.charAt(0) === "{") {
-              try {
-                const remote = JSON.parse(raw);
-                const remoteTime = Number(remote.updatedAt || 0);
-                if (remoteTime >= Number(state.updatedAt || 0)) {
-                  if (remote.attendance) state.attendance = remote.attendance;
-                  if (Array.isArray(remote.duty)) state.duty = remote.duty;
-                  if (Array.isArray(remote.announcements) && remote.announcements.length > 0) {
-                    state.announcements = remote.announcements;
-                  }
-                  state.updatedAt = remoteTime;
-                  saveLocal();
-                  renderAll();
-                }
-              } catch (e) {}
+          const res = await fetch(CLOUD_URL, {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              "Cache-Control": "no-cache, no-store, must-revalidate",
+              "Pragma": "no-cache"
             }
+          });
+          if (res.status === 404) {
             syncStatus.textContent = "🟢 Онлайн-синхронизация";
-          } else {
-            syncStatus.textContent = "🟡 Локальный режим";
+            return;
           }
-        };
-
-        xhr.onerror = function () {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const text = await res.text();
+          if (text) {
+            const remote = JSON.parse(text);
+            if (remote && typeof remote === "object") {
+              if (!remote.updatedAt || remote.updatedAt >= (state.updatedAt || 0) || forceRender) {
+                if (remote.attendance) state.attendance = remote.attendance;
+                if (Array.isArray(remote.duty)) state.duty = remote.duty;
+                if (Array.isArray(remote.announcements) && remote.announcements.length > 0) {
+                  state.announcements = remote.announcements;
+                }
+                if (remote.updatedAt) state.updatedAt = remote.updatedAt;
+                saveLocal();
+                renderAll();
+              }
+            }
+          }
+          syncStatus.textContent = "🟢 Онлайн-синхронизация";
+        } catch (err) {
           syncStatus.textContent = "🟡 Локальный режим";
-        };
-
-        xhr.ontimeout = function () {
-          syncStatus.textContent = "🟡 Медленная сеть";
-        };
-
-        xhr.send("");
+        }
       }
 
-      function saveToCloud() {
+      async function saveToCloud() {
         state.updatedAt = Date.now();
         saveLocal();
         isSaving = true;
-        syncStatus.textContent = "⏳ Сохранение в облако...";
-
-        const xhr = new XMLHttpRequest();
-        xhr.open("PUT", CLOUD_ENDPOINT, true);
-        xhr.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
-        xhr.timeout = 8000;
-
-        xhr.onreadystatechange = function () {
-          if (xhr.readyState !== 4) return;
+        syncStatus.textContent = "⏳ Сохранение...";
+        try {
+          const res = await fetch(CLOUD_URL, {
+            method: "POST",
+            cache: "no-store",
+            headers: {
+              "Content-Type": "text/plain;charset=UTF-8",
+              "Cache-Control": "no-cache, no-store, must-revalidate"
+            },
+            body: JSON.stringify(state)
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          syncStatus.textContent = "🟢 Онлайн-синхронизация";
+        } catch (err) {
+          syncStatus.textContent = "🟡 Сохранено локально";
+        } finally {
           isSaving = false;
-          if (xhr.status >= 200 && xhr.status < 300) {
-            syncStatus.textContent = "🟢 Сохранено в облаке";
-            setTimeout(function () {
-              if (!isSaving) syncStatus.textContent = "🟢 Онлайн-синхронизация";
-            }, 1500);
-          } else {
-            syncStatus.textContent = "🟡 Ошибка сети (сохранено локально)";
-          }
-        };
-
-        xhr.onerror = function () {
-          isSaving = false;
-          syncStatus.textContent = "🟡 Ошибка сети (сохранено локально)";
-        };
-
-        xhr.ontimeout = function () {
-          isSaving = false;
-          syncStatus.textContent = "🟡 Таймаут сети";
-        };
-
-        xhr.send(JSON.stringify(state));
+        }
       }
 
-      document.getElementById("manualRefreshBtn").addEventListener("click", function () {
+      document.getElementById("manualSyncBtn").addEventListener("click", function () {
+        syncStatus.textContent = "⏳ Обновление...";
         loadFromCloud(true);
       });
 
       document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) loadFromCloud(false);
-      });
-
-      window.addEventListener("focus", function () {
-        loadFromCloud(false);
+        if (!document.hidden) loadFromCloud(true);
       });
 
       function formatDate(d) {
@@ -764,7 +740,6 @@
         return state.attendance[key];
       }
 
-      // Авторизация старосты
       const authBtn = document.getElementById("authBtn");
       const pinModal = document.getElementById("pinModal");
       const pinInput = document.getElementById("pinInput");
@@ -803,7 +778,6 @@
       document.getElementById("submitPinBtn").addEventListener("click", checkPin);
       pinInput.addEventListener("keydown", function (e) { if (e.key === "Enter") checkPin(); });
 
-      // Объявления
       const toggleFormBtn = document.getElementById("toggleFormBtn");
       const announcementForm = document.getElementById("announcementForm");
       const announcementsList = document.getElementById("announcementsList");
@@ -839,14 +813,14 @@
           const div = document.createElement("div");
           div.className = "announcement-item";
 
-          const contentDiv = document.createElement("div");
+          const content = document.createElement("div");
           const h3 = document.createElement("h3");
-          h3.textContent = item.title || "";
+          h3.textContent = item.title;
           const p = document.createElement("p");
-          p.textContent = item.text || "";
-          contentDiv.appendChild(h3);
-          contentDiv.appendChild(p);
-          div.appendChild(contentDiv);
+          p.textContent = item.text;
+          content.appendChild(h3);
+          content.appendChild(p);
+          div.appendChild(content);
 
           const delBtn = document.createElement("button");
           delBtn.type = "button";
@@ -866,7 +840,6 @@
         });
       }
 
-      // Дежурство
       const dutyToggle = document.getElementById("dutyToggle");
       const dutyBody = document.getElementById("dutyBody");
       const dutyGrid = document.getElementById("dutyGrid");
@@ -919,7 +892,6 @@
         setTimeout(function () { btn.textContent = "📋 Скопировать дежурных"; }, 1600);
       });
 
-      // Журнал посещаемости
       const attendanceToggle = document.getElementById("attendanceToggle");
       const attendanceBody = document.getElementById("attendanceBody");
 
@@ -1174,7 +1146,7 @@
       renderSubjects();
       renderCalendar();
       renderAll();
-      loadFromCloud(false);
+      loadFromCloud(true);
       setInterval(function () { loadFromCloud(false); }, 4000);
     })();
   </script>

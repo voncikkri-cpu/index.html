@@ -4,16 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
   <title>Старосты — Группа ПБ-17</title>
   <style>
     :root {
       --bg-deep: #05020d;
-      --bg-card: rgba(18, 10, 36, 0.84);
+      --bg-card: rgba(18, 10, 36, 0.85);
       --border-neon: rgba(168, 85, 247, 0.35);
       --border-bright: rgba(192, 132, 252, 0.75);
-      --purple-main: #9333ea;
       --purple-light: #c084fc;
       --text-main: #f5f3ff;
       --text-muted: #a78bfa;
@@ -27,320 +24,63 @@
       --amber-border: rgba(251, 191, 36, 0.55);
       --amber-text: #fcd34d;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-      scrollbar-width: thin;
-      scrollbar-color: #9333ea #0b0518;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; scrollbar-width: thin; scrollbar-color: #9333ea #0b0518; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #0b0518; border-radius: 999px; }
+    ::-webkit-scrollbar-track { background: #0b0518; }
     ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #a855f7, #6b21a8); border-radius: 999px; }
-    ::-webkit-scrollbar-button { display: none; }
-
     body {
       min-height: 100vh;
       background-color: var(--bg-deep);
-      background-image:
-        radial-gradient(circle at 18% 15%, rgba(126, 34, 206, 0.26) 0%, transparent 42%),
-        radial-gradient(circle at 82% 75%, rgba(88, 28, 135, 0.3) 0%, transparent 48%),
-        radial-gradient(circle at 50% 50%, rgba(17, 7, 38, 0.96) 0%, #04010a 100%);
+      background-image: radial-gradient(circle at 18% 15%, rgba(126, 34, 206, 0.26) 0%, transparent 42%), radial-gradient(circle at 82% 75%, rgba(88, 28, 135, 0.3) 0%, transparent 48%);
       color: var(--text-main);
       font-size: 15px;
       line-height: 1.45;
-      overflow-x: hidden;
       padding: 20px 14px 60px;
     }
-
     #starfield { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .sync-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .sync-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(15, 8, 32, 0.88);
-      border: 1px solid var(--border-neon);
-      font-size: 13px;
-      font-weight: 600;
-      color: #e9d5ff;
-    }
-
-    .btn-refresh {
-      background: rgba(147, 51, 234, 0.24);
-      border: 1px solid var(--border-neon);
-      color: #fff;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      cursor: pointer;
-      font-size: 14px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.2s ease, background 0.2s ease;
-    }
-
-    .btn-refresh:hover { background: rgba(147, 51, 234, 0.45); transform: rotate(90deg); }
-
-    header {
-      text-align: center;
-      padding: 22px 20px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-neon);
-      border-radius: 18px;
-      backdrop-filter: blur(14px);
-      box-shadow: 0 0 32px rgba(126, 34, 206, 0.2);
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 5px 14px;
-      border-radius: 999px;
-      background: rgba(147, 51, 234, 0.2);
-      border: 1px solid var(--border-bright);
-      color: var(--purple-light);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-
-    h1 {
-      font-size: clamp(22px, 3.2vw, 30px);
-      font-weight: 800;
-      background: linear-gradient(90deg, #ffffff 0%, #e9d5ff 50%, #c084fc 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 6px;
-    }
-
+    .container { max-width: 920px; margin: 0 auto; position: relative; z-index: 2; display: flex; flex-direction: column; gap: 16px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .sync-group { display: inline-flex; align-items: center; gap: 8px; }
+    .sync-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(15, 8, 32, 0.85); border: 1px solid var(--border-neon); font-size: 13px; font-weight: 600; color: #e9d5ff; }
+    .btn-refresh { background: rgba(147, 51, 234, 0.22); border: 1px solid var(--border-neon); color: #fff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 14px; }
+    header { text-align: center; padding: 22px 20px; background: var(--bg-card); border: 1px solid var(--border-neon); border-radius: 18px; backdrop-filter: blur(14px); }
+    .badge { display: inline-block; padding: 5px 14px; border-radius: 999px; background: rgba(147, 51, 234, 0.2); border: 1px solid var(--border-bright); color: var(--purple-light); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; margin-bottom: 10px; }
+    h1 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 800; background: linear-gradient(90deg, #fff, #e9d5ff, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px; }
     .subtitle { font-size: 13px; color: var(--text-muted); }
-
-    .glass-panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border-neon);
-      border-radius: 16px;
-      backdrop-filter: blur(14px);
-      padding: 18px 20px;
-    }
-
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
+    .glass-panel { background: var(--bg-card); border: 1px solid var(--border-neon); border-radius: 16px; backdrop-filter: blur(14px); padding: 18px 20px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
     .section-title { font-size: 17px; font-weight: 700; color: #fff; }
-
-    .btn-neon {
-      background: linear-gradient(135deg, #7e22ce, #581c87);
-      color: #fff;
-      border: 1px solid var(--border-bright);
-      padding: 8px 16px;
-      border-radius: 11px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .btn-neon:hover { background: linear-gradient(135deg, #9333ea, #6b21a8); box-shadow: 0 0 18px rgba(168, 85, 247, 0.5); }
-
-    .btn-ghost {
-      background: rgba(147, 51, 234, 0.14);
-      color: var(--purple-light);
-      border: 1px solid var(--border-neon);
-      padding: 7px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .btn-ghost:hover { background: rgba(147, 51, 234, 0.28); color: #fff; }
-
+    .btn-neon { background: linear-gradient(135deg, #7e22ce, #581c87); color: #fff; border: 1px solid var(--border-bright); padding: 8px 16px; border-radius: 11px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-ghost { background: rgba(147, 51, 234, 0.14); color: var(--purple-light); border: 1px solid var(--border-neon); padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .staff-only { display: none; }
     body.is-admin .staff-only { display: inline-flex; }
-
-    .announcement-form {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(168, 85, 247, 0.22);
-    }
-
+    .announcement-form { display: none; flex-direction: column; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(168, 85, 247, 0.22); }
     .announcement-form.open { display: flex; }
-
-    .cosmic-input, .cosmic-textarea {
-      width: 100%;
-      background: rgba(10, 5, 24, 0.88);
-      border: 1px solid var(--border-neon);
-      border-radius: 11px;
-      padding: 10px 14px;
-      color: #fff;
-      font-size: 14px;
-      outline: none;
-    }
-
+    .cosmic-input, .cosmic-textarea { width: 100%; background: rgba(10, 5, 24, 0.88); border: 1px solid var(--border-neon); border-radius: 11px; padding: 10px 14px; color: #fff; font-size: 14px; outline: none; }
     .cosmic-textarea { min-height: 70px; resize: vertical; }
-
     .announcements-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-
-    .announcement-item {
-      background: rgba(12, 6, 28, 0.78);
-      border: 1px solid rgba(168, 85, 247, 0.26);
-      border-radius: 12px;
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-    }
-
+    .announcement-item { background: rgba(12, 6, 28, 0.78); border: 1px solid rgba(168, 85, 247, 0.26); border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
     .announcement-item h3 { font-size: 15px; font-weight: 700; color: #f3e8ff; margin-bottom: 4px; overflow-wrap: anywhere; }
-    .announcement-item p { font-size: 13px; color: #d8b4fe; overflow-wrap: anywhere; word-break: break-word; }
-
-    .accordion-toggle {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: linear-gradient(90deg, rgba(88, 28, 135, 0.45), rgba(30, 14, 62, 0.85));
-      border: 1px solid var(--border-bright);
-      border-radius: 15px;
-      padding: 15px 20px;
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
+    .announcement-item p { font-size: 13px; color: #d8b4fe; overflow-wrap: anywhere; }
+    .accordion-toggle { width: 100%; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg, rgba(88, 28, 135, 0.45), rgba(30, 14, 62, 0.85)); border: 1px solid var(--border-bright); border-radius: 15px; padding: 15px 20px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
     .arrow-icon { transition: transform 0.25s ease; font-size: 13px; color: var(--purple-light); }
     .accordion-toggle.active .arrow-icon { transform: rotate(180deg); }
-
     .panel-body { display: none; margin-top: 12px; }
     .panel-body.open { display: block; }
-
-    .duty-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
-      gap: 8px;
-      margin-top: 14px;
-    }
-
-    .duty-chip {
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: rgba(12, 6, 28, 0.8);
-      border: 1px solid rgba(168, 85, 247, 0.25);
-      color: #e9d5ff;
-      font-size: 13px;
-      text-align: left;
-      cursor: default;
-    }
-
+    .duty-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; margin-top: 14px; }
+    .duty-chip { padding: 8px 10px; border-radius: 10px; background: rgba(12, 6, 28, 0.8); border: 1px solid rgba(168, 85, 247, 0.25); color: #e9d5ff; font-size: 13px; }
     body.is-admin .duty-chip { cursor: pointer; }
-    body.is-admin .duty-chip:hover { border-color: var(--border-bright); }
-
-    .duty-chip.active {
-      background: linear-gradient(135deg, rgba(147, 51, 234, 0.65), rgba(88, 28, 135, 0.75));
-      border-color: #e9d5ff;
-      color: #fff;
-      font-weight: 700;
-    }
-
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
+    .duty-chip.active { background: linear-gradient(135deg, rgba(147, 51, 234, 0.65), rgba(88, 28, 135, 0.75)); border-color: #e9d5ff; color: #fff; font-weight: 700; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
     .pickers-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .custom-picker { position: relative; }
-
-    .picker-trigger {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      min-width: 150px;
-      background: rgba(11, 5, 26, 0.92);
-      border: 1px solid var(--border-neon);
-      border-radius: 11px;
-      padding: 9px 14px;
-      color: #fff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
+    .picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 150px; background: rgba(11, 5, 26, 0.92); border: 1px solid var(--border-neon); border-radius: 11px; padding: 9px 14px; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
     .subject-trigger { min-width: 240px; }
-
-    .dropdown-menu {
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0;
-      z-index: 50;
-      background: rgba(13, 6, 30, 0.98);
-      border: 1px solid var(--border-bright);
-      border-radius: 13px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
-      display: none;
-    }
-
+    .dropdown-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; background: rgba(13, 6, 30, 0.98); border: 1px solid var(--border-bright); border-radius: 13px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85); display: none; }
     .dropdown-menu.open { display: block; }
     .subject-menu { width: 290px; max-height: 230px; overflow-y: auto; padding: 6px; }
-
-    .subject-option {
-      padding: 9px 12px;
-      border-radius: 9px;
-      font-size: 13px;
-      color: #ede9fe;
-      cursor: pointer;
-    }
-
-    .subject-option:hover { background: rgba(147, 51, 234, 0.3); }
+    .subject-option { padding: 9px 12px; border-radius: 9px; font-size: 13px; color: #ede9fe; cursor: pointer; }
     .subject-option.selected { background: rgba(147, 51, 234, 0.65); color: #fff; font-weight: 700; }
-
     .calendar-menu { width: 270px; padding: 12px; }
     .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .cal-month-title { font-size: 14px; font-weight: 700; }
@@ -348,109 +88,43 @@
     .cal-weekdays, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
     .cal-weekdays span { font-size: 11px; color: var(--text-muted); }
     .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 13px; cursor: pointer; }
-    .cal-day:hover { background: rgba(168, 85, 247, 0.35); }
     .cal-day.other-month { color: rgba(167, 139, 250, 0.35); }
     .cal-day.today { border: 1px solid #38bdf8; color: #7dd3fc; }
     .cal-day.selected { background: #9333ea; color: #fff; font-weight: 700; }
-
-    .stats-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid rgba(168, 85, 247, 0.22);
-    }
-
+    .stats-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(168, 85, 247, 0.22); }
     .counters { display: flex; flex-wrap: wrap; gap: 8px; }
     .stat-pill { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
     .stat-present { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green-text); }
     .stat-absent { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red-text); }
     .stat-excused { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber-text); }
-
     table { width: 100%; border-collapse: collapse; }
     thead th { text-align: left; padding: 10px 12px; font-size: 14px; color: var(--purple-light); border-bottom: 1px solid rgba(168, 85, 247, 0.3); }
     thead th:last-child { text-align: right; padding-right: 18px; }
     tbody tr { border-bottom: 1px solid rgba(168, 85, 247, 0.14); }
     body.is-admin tbody tr { cursor: pointer; }
-    body.is-admin tbody tr:hover { background: rgba(147, 51, 234, 0.14); }
     tbody td { padding: 10px 12px; font-size: 15px; }
     .col-num { width: 65px; color: var(--text-muted); }
     .col-name { font-weight: 600; color: #fff; }
     .col-status { text-align: right; }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 132px;
-      padding: 6px 12px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
+    .status-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 132px; padding: 6px 12px; border-radius: 9px; font-size: 13px; font-weight: 700; }
     .status-present { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green-text); }
     .status-absent { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red-text); }
     .status-excused { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber-text); }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(3, 1, 10, 0.8);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
-    }
-
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 1, 10, 0.8); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
     .modal-backdrop.open { display: flex; }
-
-    .modal-box {
-      width: 100%;
-      max-width: 360px;
-      background: #120926;
-      border: 1px solid var(--border-bright);
-      border-radius: 18px;
-      padding: 22px;
-      text-align: center;
-      box-shadow: 0 0 36px rgba(147, 51, 234, 0.45);
-    }
-
+    .modal-box { width: 100%; max-width: 360px; background: #120926; border: 1px solid var(--border-bright); border-radius: 18px; padding: 22px; text-align: center; }
     .modal-box h3 { font-size: 18px; margin-bottom: 8px; }
     .modal-box p { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
     .pin-error { color: #fca5a5; font-size: 13px; margin-top: 8px; min-height: 18px; }
-
-    .spark {
-      position: fixed;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 9999;
-      background: #c084fc;
-      box-shadow: 0 0 8px #c084fc;
-      animation: sparkFly 0.5s ease-out forwards;
-    }
-
-    @keyframes sparkFly {
-      0% { transform: translate(0, 0) scale(1); opacity: 1; }
-      100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
-    }
   </style>
 </head>
 <body>
   <canvas id="starfield"></canvas>
-
   <div class="container">
     <div class="top-bar">
       <div class="sync-group">
         <div class="sync-pill" id="syncStatus">🟡 Подключение...</div>
-        <button type="button" class="btn-refresh" id="manualSyncBtn" title="Обновить данные сейчас">🔄</button>
+        <button type="button" class="btn-refresh" id="manualSyncBtn" title="Обновить">🔄</button>
       </div>
       <button type="button" class="btn-ghost" id="authBtn">🔒 Войти как староста</button>
     </div>
@@ -466,7 +140,6 @@
         <div class="section-title">📢 Объявления группы ПБ-17</div>
         <button type="button" class="btn-neon staff-only" id="toggleFormBtn">+ Добавить объявление</button>
       </div>
-
       <div class="announcement-form" id="announcementForm">
         <input type="text" id="annTitle" class="cosmic-input" placeholder="Заголовок объявления" />
         <textarea id="annText" class="cosmic-textarea" placeholder="Текст объявления для группы ПБ-17..."></textarea>
@@ -475,7 +148,6 @@
           <button type="button" class="btn-neon" id="publishAnnBtn">Опубликовать</button>
         </div>
       </div>
-
       <div class="announcements-list" id="announcementsList"></div>
     </section>
 
@@ -484,7 +156,6 @@
         <span id="dutyHeaderTitle">🧹 Дежурство по группе: Анисимов, Атабекян</span>
         <span class="arrow-icon">▼</span>
       </button>
-
       <div class="glass-panel panel-body" id="dutyBody">
         <div class="section-header">
           <span style="font-size:13px; color:var(--text-muted);" id="dutyHint">Текущие дежурные выделены фиолетовым</span>
@@ -502,7 +173,6 @@
         <span>📋 Открыть журнал посещаемости (33 студента)</span>
         <span class="arrow-icon">▼</span>
       </button>
-
       <div class="glass-panel panel-body open" id="attendanceBody">
         <div class="controls-row">
           <div class="pickers-group">
@@ -523,7 +193,6 @@
                 <div class="cal-days" id="calDays"></div>
               </div>
             </div>
-
             <div class="custom-picker">
               <button type="button" class="picker-trigger subject-trigger" id="subjectTrigger">
                 <span id="selectedSubjectText">Русский язык</span>
@@ -532,10 +201,8 @@
               <div class="dropdown-menu subject-menu" id="subjectMenu"></div>
             </div>
           </div>
-
           <button type="button" class="btn-neon" id="copyReportBtn">📋 Скопировать отчет</button>
         </div>
-
         <div class="stats-bar">
           <div class="counters">
             <span class="stat-pill stat-present" id="countPresent">На месте: 33</span>
@@ -544,7 +211,6 @@
           </div>
           <button type="button" class="btn-ghost staff-only" id="markAllBtn">Отметить всех присутствующими</button>
         </div>
-
         <table>
           <thead>
             <tr>
@@ -574,7 +240,8 @@
 
   <script>
     (function () {
-      const CLOUD_URL = "https://kvdb.io";
+      const CLOUD_API = "https://jsonstorage.net";
+      const KV_BACKUP = "https://kvdb.io";
       const ADMIN_PIN = "22021981";
       const LOCAL_KEY = "pb17_journal_cache_v3";
 
@@ -589,13 +256,8 @@
       ];
 
       const subjects = [
-        "Русский язык",
-        "Математика",
-        "Информатика",
-        "История",
-        "Физика",
-        "Биология",
-        "Физическая культура",
+        "Русский язык", "Математика", "Информатика", "История",
+        "Физика", "Биология", "Физическая культура",
         "Основы безопасности и защиты Родины",
         "Основы исследовательской проектной деятельности"
       ];
@@ -620,12 +282,7 @@
 
       try {
         const cached = localStorage.getItem(LOCAL_KEY);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed && typeof parsed === "object") {
-            state = Object.assign(state, parsed);
-          }
-        }
+        if (cached) state = Object.assign(state, JSON.parse(cached));
       } catch (e) {}
 
       let isAdmin = sessionStorage.getItem("pb17_admin") === "1";
@@ -637,87 +294,92 @@
       const syncStatus = document.getElementById("syncStatus");
 
       function saveLocal() {
-        try {
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-        } catch (e) {}
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
       }
 
       function updateAdminUI() {
         document.body.classList.toggle("is-admin", isAdmin);
-        const authBtn = document.getElementById("authBtn");
-        authBtn.textContent = isAdmin ? "🔓 Режим старосты (Выйти)" : "🔒 Войти как староста";
+        document.getElementById("authBtn").textContent = isAdmin ? "🔓 Режим старосты (Выйти)" : "🔒 Войти как староста";
         document.getElementById("dutyHint").textContent = isAdmin
           ? "Нажмите на фамилию, чтобы назначить или снять дежурного"
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      function loadFromCloud(forceRender) {
+      function applyRemote(remote, forceRender) {
+        if (!remote || typeof remote !== "object") return;
+        if (!remote.updatedAt || remote.updatedAt >= (state.updatedAt || 0) || forceRender) {
+          if (remote.attendance) state.attendance = remote.attendance;
+          if (Array.isArray(remote.duty)) state.duty = remote.duty;
+          if (Array.isArray(remote.announcements) && remote.announcements.length > 0) state.announcements = remote.announcements;
+          if (remote.updatedAt) state.updatedAt = remote.updatedAt;
+          saveLocal();
+          renderAll();
+        }
+      }
+
+      async function loadFromCloud(forceRender) {
         if (isSaving) return;
-        const xhr = new XMLHttpRequest();
-        xhr.open("GET", CLOUD_URL, true);
-        xhr.setRequestHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        xhr.setRequestHeader("Pragma", "no-cache");
-        xhr.setRequestHeader("Expires", "0");
-        xhr.onreadystatechange = function () {
-          if (xhr.readyState !== 4) return;
-          if (xhr.status === 404) {
+        const nocache = Date.now() + "_" + Math.random().toString(36).slice(2);
+        try {
+          const res = await fetch(CLOUD_API + "?t=" + nocache, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            applyRemote(data, forceRender);
             syncStatus.textContent = "🟢 Онлайн-синхронизация";
             return;
           }
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              if (xhr.responseText) {
-                const remote = JSON.parse(xhr.responseText);
-                if (remote && typeof remote === "object") {
-                  if (!remote.updatedAt || remote.updatedAt >= (state.updatedAt || 0) || forceRender) {
-                    if (remote.attendance) state.attendance = remote.attendance;
-                    if (Array.isArray(remote.duty)) state.duty = remote.duty;
-                    if (Array.isArray(remote.announcements) && remote.announcements.length > 0) {
-                      state.announcements = remote.announcements;
-                    }
-                    if (remote.updatedAt) state.updatedAt = remote.updatedAt;
-                    saveLocal();
-                    renderAll();
-                  }
-                }
-              }
-              syncStatus.textContent = "🟢 Онлайн-синхронизация";
-            } catch (e) {
-              syncStatus.textContent = "🟡 Ошибка чтения данных";
-            }
-          } else {
-            syncStatus.textContent = "🟡 Локальный режим";
+        } catch (e) {}
+
+        try {
+          const res2 = await fetch(KV_BACKUP, {
+            method: "GET",
+            cache: "no-store",
+            headers: { "Cache-Control": "no-cache" }
+          });
+          if (res2.status === 404) {
+            syncStatus.textContent = "🟢 Онлайн-синхронизация";
+            return;
           }
-        };
-        xhr.onerror = function () {
-          syncStatus.textContent = "🟡 Локальный режим";
-        };
-        xhr.send();
+          if (res2.ok) {
+            const txt = await res2.text();
+            if (txt) applyRemote(JSON.parse(txt), forceRender);
+            syncStatus.textContent = "🟢 Онлайн-синхронизация";
+            return;
+          }
+        } catch (e) {}
+
+        syncStatus.textContent = "🟡 Локальный режим";
       }
 
-      function saveToCloud() {
+      async function saveToCloud() {
         state.updatedAt = Date.now();
         saveLocal();
         isSaving = true;
-        syncStatus.textContent = "⏳ Сохранение в облако...";
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", CLOUD_URL, true);
-        xhr.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
-        xhr.setRequestHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        xhr.onreadystatechange = function () {
-          if (xhr.readyState !== 4) return;
-          isSaving = false;
-          if (xhr.status >= 200 && xhr.status < 300) {
-            syncStatus.textContent = "🟢 Онлайн-синхронизация";
-          } else {
-            syncStatus.textContent = "🟡 Сохранено локально";
-          }
-        };
-        xhr.onerror = function () {
-          isSaving = false;
-          syncStatus.textContent = "🟡 Сохранено локально";
-        };
-        xhr.send(JSON.stringify(state));
+        syncStatus.textContent = "⏳ Сохранение...";
+        const payload = JSON.stringify(state);
+        let ok = false;
+
+        try {
+          const r1 = await fetch(CLOUD_API + "?t=" + Date.now(), {
+            method: "PUT",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: payload
+          });
+          if (r1.ok) ok = true;
+        } catch (e) {}
+
+        try {
+          const r2 = await fetch(KV_BACKUP, {
+            method: "POST",
+            cache: "no-store",
+            body: payload
+          });
+          if (r2.ok) ok = true;
+        } catch (e) {}
+
+        isSaving = false;
+        syncStatus.textContent = ok ? "🟢 Онлайн-синхронизация" : "🟡 Сохранено локально";
       }
 
       document.getElementById("manualSyncBtn").addEventListener("click", function () {
@@ -730,9 +392,7 @@
       });
 
       function formatDate(d) {
-        return String(d.getDate()).padStart(2, "0") + "." +
-               String(d.getMonth() + 1).padStart(2, "0") + "." +
-               d.getFullYear();
+        return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear();
       }
 
       function getRecordKey() {
@@ -741,18 +401,15 @@
 
       function getCurrentStatuses() {
         const key = getRecordKey();
-        if (!state.attendance[key]) {
-          state.attendance[key] = new Array(students.length).fill(0);
-        }
+        if (!state.attendance[key]) state.attendance[key] = new Array(students.length).fill(0);
         return state.attendance[key];
       }
 
-      const authBtn = document.getElementById("authBtn");
       const pinModal = document.getElementById("pinModal");
       const pinInput = document.getElementById("pinInput");
       const pinError = document.getElementById("pinError");
 
-      authBtn.addEventListener("click", function () {
+      document.getElementById("authBtn").addEventListener("click", function () {
         if (isAdmin) {
           isAdmin = false;
           sessionStorage.removeItem("pb17_admin");
@@ -766,9 +423,7 @@
         }
       });
 
-      document.getElementById("closePinBtn").addEventListener("click", function () {
-        pinModal.classList.remove("open");
-      });
+      document.getElementById("closePinBtn").addEventListener("click", function () { pinModal.classList.remove("open"); });
 
       function checkPin() {
         if (pinInput.value.trim() === ADMIN_PIN) {
@@ -785,28 +440,18 @@
       document.getElementById("submitPinBtn").addEventListener("click", checkPin);
       pinInput.addEventListener("keydown", function (e) { if (e.key === "Enter") checkPin(); });
 
-      const toggleFormBtn = document.getElementById("toggleFormBtn");
       const announcementForm = document.getElementById("announcementForm");
       const announcementsList = document.getElementById("announcementsList");
 
-      toggleFormBtn.addEventListener("click", function () {
-        announcementForm.classList.toggle("open");
-      });
-
-      document.getElementById("cancelAnnBtn").addEventListener("click", function () {
-        announcementForm.classList.remove("open");
-      });
+      document.getElementById("toggleFormBtn").addEventListener("click", function () { announcementForm.classList.toggle("open"); });
+      document.getElementById("cancelAnnBtn").addEventListener("click", function () { announcementForm.classList.remove("open"); });
 
       document.getElementById("publishAnnBtn").addEventListener("click", function () {
         if (!isAdmin) return;
         const title = document.getElementById("annTitle").value.trim();
         const text = document.getElementById("annText").value.trim();
         if (!title && !text) return;
-        state.announcements.unshift({
-          id: Date.now(),
-          title: title || "Объявление группы ПБ-17",
-          text: text
-        });
+        state.announcements.unshift({ id: Date.now(), title: title || "Объявление группы ПБ-17", text: text });
         document.getElementById("annTitle").value = "";
         document.getElementById("annText").value = "";
         announcementForm.classList.remove("open");
@@ -819,7 +464,6 @@
         state.announcements.forEach(function (item) {
           const div = document.createElement("div");
           div.className = "announcement-item";
-
           const content = document.createElement("div");
           const h3 = document.createElement("h3");
           h3.textContent = item.title;
@@ -842,7 +486,6 @@
             saveToCloud();
           });
           div.appendChild(delBtn);
-
           announcementsList.appendChild(div);
         });
       }
@@ -850,7 +493,6 @@
       const dutyToggle = document.getElementById("dutyToggle");
       const dutyBody = document.getElementById("dutyBody");
       const dutyGrid = document.getElementById("dutyGrid");
-      const dutyHeaderTitle = document.getElementById("dutyHeaderTitle");
 
       dutyToggle.addEventListener("click", function () {
         const opened = dutyBody.classList.toggle("open");
@@ -859,8 +501,7 @@
 
       function renderDuty() {
         const names = state.duty.map(function (i) { return students[i]; }).filter(Boolean);
-        dutyHeaderTitle.textContent = "🧹 Дежурство по группе: " + (names.length ? names.join(", ") : "не выбраны");
-
+        document.getElementById("dutyHeaderTitle").textContent = "🧹 Дежурство по группе: " + (names.length ? names.join(", ") : "не выбраны");
         dutyGrid.innerHTML = "";
         students.forEach(function (surname, idx) {
           const btn = document.createElement("div");
@@ -868,11 +509,7 @@
           btn.textContent = (idx + 1) + ". " + surname;
           btn.addEventListener("click", function () {
             if (!isAdmin) return;
-            if (state.duty.includes(idx)) {
-              state.duty = state.duty.filter(function (i) { return i !== idx; });
-            } else {
-              state.duty.push(idx);
-            }
+            state.duty = state.duty.includes(idx) ? state.duty.filter(function (i) { return i !== idx; }) : state.duty.concat(idx);
             renderDuty();
             saveToCloud();
           });
@@ -883,9 +520,7 @@
       document.getElementById("nextDutyBtn").addEventListener("click", function () {
         if (!isAdmin) return;
         const last = state.duty.length ? Math.max.apply(null, state.duty) : -1;
-        const next1 = (last + 1) % students.length;
-        const next2 = (last + 2) % students.length;
-        state.duty = [next1, next2];
+        state.duty = [(last + 1) % students.length, (last + 2) % students.length];
         renderDuty();
         saveToCloud();
       });
@@ -901,18 +536,15 @@
 
       const attendanceToggle = document.getElementById("attendanceToggle");
       const attendanceBody = document.getElementById("attendanceBody");
-
       attendanceToggle.addEventListener("click", function () {
         const opened = attendanceBody.classList.toggle("open");
         attendanceToggle.classList.toggle("active", opened);
       });
 
-      const dateTrigger = document.getElementById("dateTrigger");
       const calendarMenu = document.getElementById("calendarMenu");
       const selectedDateText = document.getElementById("selectedDateText");
       const calMonthTitle = document.getElementById("calMonthTitle");
       const calDays = document.getElementById("calDays");
-
       selectedDateText.textContent = formatDate(selectedDate);
 
       function renderCalendar() {
@@ -920,11 +552,9 @@
         const month = viewDate.getMonth();
         calMonthTitle.textContent = monthsRu[month] + " " + year;
         calDays.innerHTML = "";
-
         const firstDay = new Date(year, month, 1);
         let startWeekday = firstDay.getDay() - 1;
         if (startWeekday < 0) startWeekday = 6;
-
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const daysInPrevMonth = new Date(year, month, 0).getDate();
         const today = new Date();
@@ -935,14 +565,12 @@
           cell.textContent = daysInPrevMonth - i;
           calDays.appendChild(cell);
         }
-
         for (let day = 1; day <= daysInMonth; day++) {
           const cell = document.createElement("div");
           cell.className = "cal-day";
           cell.textContent = day;
           if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) cell.classList.add("today");
           if (day === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear()) cell.classList.add("selected");
-
           cell.addEventListener("click", function (e) {
             e.stopPropagation();
             selectedDate = new Date(year, month, day);
@@ -955,11 +583,10 @@
         }
       }
 
-      dateTrigger.addEventListener("click", function (e) {
+      document.getElementById("dateTrigger").addEventListener("click", function (e) {
         e.stopPropagation();
         subjectMenu.classList.remove("open");
-        const opened = calendarMenu.classList.toggle("open");
-        if (opened) renderCalendar();
+        if (calendarMenu.classList.toggle("open")) renderCalendar();
       });
 
       document.getElementById("prevMonthBtn").addEventListener("click", function (e) {
@@ -974,10 +601,7 @@
         renderCalendar();
       });
 
-      const subjectTrigger = document.getElementById("subjectTrigger");
       const subjectMenu = document.getElementById("subjectMenu");
-      const selectedSubjectText = document.getElementById("selectedSubjectText");
-
       function renderSubjects() {
         subjectMenu.innerHTML = "";
         subjects.forEach(function (subj) {
@@ -987,7 +611,7 @@
           item.addEventListener("click", function (e) {
             e.stopPropagation();
             selectedSubject = subj;
-            selectedSubjectText.textContent = subj;
+            document.getElementById("selectedSubjectText").textContent = subj;
             subjectMenu.classList.remove("open");
             renderSubjects();
             renderTable();
@@ -996,7 +620,7 @@
         });
       }
 
-      subjectTrigger.addEventListener("click", function (e) {
+      document.getElementById("subjectTrigger").addEventListener("click", function (e) {
         e.stopPropagation();
         calendarMenu.classList.remove("open");
         subjectMenu.classList.toggle("open");
@@ -1021,12 +645,9 @@
 
         students.forEach(function (surname, idx) {
           const st = statuses[idx] || 0;
-          if (st === 0) p++;
-          else if (st === 1) a++;
-          else u++;
+          if (st === 0) p++; else if (st === 1) a++; else u++;
 
           const tr = document.createElement("tr");
-
           const tdNum = document.createElement("td");
           tdNum.className = "col-num";
           tdNum.textContent = (idx + 1) + ".";
@@ -1037,7 +658,6 @@
 
           const tdStatus = document.createElement("td");
           tdStatus.className = "col-status";
-
           const badge = document.createElement("span");
           badge.className = "status-badge " + statusLabels[st].cls;
           badge.textContent = statusLabels[st].text;
@@ -1054,7 +674,6 @@
             renderTable();
             saveToCloud();
           });
-
           studentsTableBody.appendChild(tr);
         });
 
@@ -1072,21 +691,18 @@
 
       document.getElementById("copyReportBtn").addEventListener("click", function () {
         const statuses = getCurrentStatuses();
-        const absentList = [];
-        const excusedList = [];
+        const absentList = [], excusedList = [];
         students.forEach(function (surname, idx) {
           if (statuses[idx] === 1) absentList.push((idx + 1) + ". " + surname);
           if (statuses[idx] === 2) excusedList.push((idx + 1) + ". " + surname);
         });
-        const presentCount = students.length - absentList.length - excusedList.length;
         const report = [
           "Группа ПБ-17 | Дата: " + formatDate(selectedDate),
           "Дисциплина: " + selectedSubject,
-          "Присутствуют: " + presentCount + " из " + students.length,
+          "Присутствуют: " + (students.length - absentList.length - excusedList.length) + " из " + students.length,
           "Н (не были): " + (absentList.length ? absentList.join(", ") : "нет"),
           "У (уважительная): " + (excusedList.length ? excusedList.join(", ") : "нет")
         ].join("\n");
-
         if (navigator.clipboard) navigator.clipboard.writeText(report);
         const btn = document.getElementById("copyReportBtn");
         btn.textContent = "✓ Отчет скопирован!";
@@ -1099,53 +715,29 @@
         renderTable();
       }
 
-      document.addEventListener("click", function (e) {
-        for (let i = 0; i < 7; i++) {
-          const spark = document.createElement("div");
-          spark.className = "spark";
-          const angle = (Math.PI * 2 * i) / 7;
-          const dist = 24 + Math.random() * 24;
-          spark.style.left = e.clientX + "px";
-          spark.style.top = e.clientY + "px";
-          spark.style.setProperty("--dx", Math.cos(angle) * dist + "px");
-          spark.style.setProperty("--dy", Math.sin(angle) * dist + "px");
-          document.body.appendChild(spark);
-          setTimeout(function () { spark.remove(); }, 520);
-        }
-      });
-
       const canvas = document.getElementById("starfield");
       const ctx = canvas.getContext("2d");
       let stars = [];
-
       function initStars() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
         stars = [];
-        for (let i = 0; i < 110; i++) {
-          stars.push({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height,
-            r: Math.random() * 1.6 + 0.4,
-            alpha: Math.random(),
-            speed: Math.random() * 0.015 + 0.004
-          });
+        for (let i = 0; i < 90; i++) {
+          stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 1.5 + 0.4, a: Math.random(), s: Math.random() * 0.015 + 0.004 });
         }
       }
-
       function animateStars() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        stars.forEach(function (s) {
-          s.alpha += s.speed;
-          if (s.alpha > 1 || s.alpha < 0.15) s.speed = -s.speed;
+        stars.forEach(function (st) {
+          st.a += st.s;
+          if (st.a > 1 || st.a < 0.15) st.s = -st.s;
           ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(233, 213, 255, " + s.alpha + ")";
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(233, 213, 255, " + st.a + ")";
           ctx.fill();
         });
         requestAnimationFrame(animateStars);
       }
-
       window.addEventListener("resize", initStars);
       initStars();
       animateStars();
@@ -1154,7 +746,7 @@
       renderCalendar();
       renderAll();
       loadFromCloud(true);
-      setInterval(function () { loadFromCloud(false); }, 3500);
+      setInterval(function () { loadFromCloud(false); }, 4000);
     })();
   </script>
 </body>

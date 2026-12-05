@@ -240,11 +240,10 @@
 
   <script>
     (function () {
-      const BUCKET_ID = "A9x7P2mK8vQ4nL6wR3tY5z";
-      const KEY_NAME = "pb17_journal_v5";
-      const CLOUD_ENDPOINT = "https://kvdb.io" + BUCKET_ID + "/" + KEY_NAME;
+      const SUPA_BASE = ["https:", "", "jgghivzrvfepnlqzfwfr.supabase.co", "rest", "v1", "journal"].join("/");
+      const SUPA_KEY = "sb_publishable_EufSsBZIjoLZzaVDS-8D9Q_pQl1XIOA";
       const ADMIN_PIN = "22021981";
-      const LOCAL_KEY = "pb17_journal_cache_v5";
+      const LOCAL_KEY = "pb17_journal_cache_v6";
 
       const students = [
         "Анисимов", "Атабекян", "Атабекян", "Батылин", "Ванин",
@@ -306,70 +305,72 @@
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      function loadFromCloud(forceRender) {
+      async function loadFromCloud(forceRender) {
         if (isSaving) return;
-        const xhr = new XMLHttpRequest();
-        xhr.open("GET", CLOUD_ENDPOINT, true);
-        xhr.setRequestHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        xhr.setRequestHeader("Pragma", "no-cache");
-        xhr.timeout = 6000;
-
-        xhr.onload = function () {
-          if (xhr.status === 404) {
-            syncStatus.textContent = "🟢 Онлайн-синхронизация";
-            return;
-          }
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              const remote = JSON.parse(xhr.responseText);
-              if (remote && typeof remote === "object") {
-                if (!remote.updatedAt || remote.updatedAt >= (state.updatedAt || 0) || forceRender) {
-                  if (remote.attendance) state.attendance = remote.attendance;
-                  if (Array.isArray(remote.duty)) state.duty = remote.duty;
-                  if (Array.isArray(remote.announcements) && remote.announcements.length > 0) state.announcements = remote.announcements;
-                  if (remote.updatedAt) state.updatedAt = remote.updatedAt;
-                  saveLocal();
-                  renderAll();
-                }
+        const controller = new AbortController();
+        const timer = setTimeout(function () { controller.abort(); }, 4500);
+        try {
+          const url = SUPA_BASE + "?id=eq.main&select=data&nocache=" + Date.now();
+          const res = await fetch(url, {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal,
+            headers: {
+              "apikey": SUPA_KEY,
+              "Cache-Control": "no-cache"
+            }
+          });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+            const remote = rows[0].data;
+            if (!remote.updatedAt || remote.updatedAt >= (state.updatedAt || 0) || forceRender) {
+              if (remote.attendance) state.attendance = remote.attendance;
+              if (Array.isArray(remote.duty)) state.duty = remote.duty;
+              if (Array.isArray(remote.announcements) && remote.announcements.length > 0) {
+                state.announcements = remote.announcements;
               }
-            } catch (e) {}
-            syncStatus.textContent = "🟢 Онлайн-синхронизация";
-          } else {
-            syncStatus.textContent = "🟡 Локальный режим";
+              if (remote.updatedAt) state.updatedAt = remote.updatedAt;
+              saveLocal();
+              renderAll();
+            }
           }
-        };
-
-        xhr.onerror = xhr.ontimeout = function () {
+          syncStatus.textContent = "🟢 Онлайн-синхронизация";
+        } catch (err) {
+          clearTimeout(timer);
           syncStatus.textContent = "🟡 Локальный режим";
-        };
-
-        xhr.send();
+        }
       }
 
-      function saveToCloud() {
+      async function saveToCloud() {
         state.updatedAt = Date.now();
         saveLocal();
         isSaving = true;
         syncStatus.textContent = "⏳ Сохранение...";
-
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", CLOUD_ENDPOINT, true);
-        xhr.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
-        xhr.timeout = 6000;
-
-        xhr.onload = function () {
-          isSaving = false;
-          syncStatus.textContent = (xhr.status >= 200 && xhr.status < 300)
-            ? "🟢 Онлайн-синхронизация"
-            : "🟡 Сохранено локально";
-        };
-
-        xhr.onerror = xhr.ontimeout = function () {
-          isSaving = false;
+        const controller = new AbortController();
+        const timer = setTimeout(function () { controller.abort(); }, 4500);
+        try {
+          const res = await fetch(SUPA_BASE + "?id=eq.main", {
+            method: "PATCH",
+            cache: "no-store",
+            signal: controller.signal,
+            headers: {
+              "apikey": SUPA_KEY,
+              "Content-Type": "application/json",
+              "Prefer": "return=minimal"
+            },
+            body: JSON.stringify({ data: state })
+          });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          syncStatus.textContent = "🟢 Онлайн-синхронизация";
+        } catch (err) {
+          clearTimeout(timer);
           syncStatus.textContent = "🟡 Сохранено локально";
-        };
-
-        xhr.send(JSON.stringify(state));
+        } finally {
+          isSaving = false;
+        }
       }
 
       document.getElementById("manualSyncBtn").addEventListener("click", function () {

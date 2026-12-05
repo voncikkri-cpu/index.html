@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Старосты — Группа ПБ-17</title>
   <style>
     :root {
       --bg-deep: #05020d;
-      --bg-card: rgba(18, 10, 36, 0.8);
+      --bg-card: rgba(18, 10, 36, 0.82);
       --border-neon: rgba(168, 85, 247, 0.35);
       --border-bright: rgba(192, 132, 252, 0.75);
       --purple-main: #9333ea;
@@ -76,7 +79,8 @@
     .sync-group {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .sync-pill {
@@ -85,7 +89,7 @@
       gap: 8px;
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(15, 8, 32, 0.85);
+      background: rgba(15, 8, 32, 0.88);
       border: 1px solid var(--border-neon);
       font-size: 13px;
       font-weight: 600;
@@ -95,20 +99,18 @@
     .refresh-btn {
       background: rgba(147, 51, 234, 0.2);
       border: 1px solid var(--border-neon);
-      color: #fff;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      font-size: 14px;
+      color: #e9d5ff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.2s ease, background 0.2s ease;
     }
 
-    .refresh-btn:hover { background: rgba(147, 51, 234, 0.4); }
-    .refresh-btn.spinning { transform: rotate(360deg); }
+    .refresh-btn:hover {
+      background: rgba(147, 51, 234, 0.4);
+      color: #fff;
+    }
 
     header {
       text-align: center;
@@ -172,10 +174,9 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.18s ease;
     }
 
-    .btn-neon:hover { background: linear-gradient(135deg, #9333ea, #6b21a8); box-shadow: 0 0 18px rgba(168, 85, 247, 0.5); }
+    .btn-neon:hover { background: linear-gradient(135deg, #9333ea, #6b21a8); }
 
     .btn-ghost {
       background: rgba(147, 51, 234, 0.14);
@@ -186,7 +187,6 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.18s ease;
     }
 
     .btn-ghost:hover { background: rgba(147, 51, 234, 0.28); color: #fff; }
@@ -448,7 +448,7 @@
     <div class="top-bar">
       <div class="sync-group">
         <div class="sync-pill" id="syncStatus">🟡 Подключение...</div>
-        <button type="button" class="refresh-btn" id="manualSyncBtn" title="Обновить данные сейчас">🔄</button>
+        <button type="button" class="refresh-btn" id="manualRefreshBtn" title="Обновить из облака">🔄 Обновить</button>
       </div>
       <button type="button" class="btn-ghost" id="authBtn">🔒 Войти как староста</button>
     </div>
@@ -572,13 +572,11 @@
 
   <script>
     (function () {
-      var SUPABASE_URL = "https://jgghivzrvfepnlqzfwfr.supabase.co";
-      var SUPABASE_KEY = "sb_publishable_EufSsBZIjoLZzaVDS-8D9Q_pQl1XIOA";
-      var KV_URL = "https://kvdb.io/A2x9kLpQ7mN4vR8wZt3y/pb17_journal_v3";
-      var ADMIN_PIN = "22021981";
-      var LOCAL_KEY = "pb17_journal_backup_v4";
+      const CLOUD_ENDPOINT = "https://kvdb.io/A9xK7mP2vR8nQ4wL6zT1yB/pb17_journal_v2";
+      const ADMIN_PIN = "22021981";
+      const LOCAL_KEY = "pb17_journal_cache_v3";
 
-      var students = [
+      const students = [
         "Анисимов", "Атабекян", "Атабекян", "Батылин", "Ванин",
         "Евсеенков", "Евсеенков", "Еськов", "Жарких", "Зиновьев",
         "Каплин", "Капранов", "Комарицких", "Кучкин", "Лободов",
@@ -588,7 +586,7 @@
         "Чаплыгин", "Чопов", "Юматов"
       ];
 
-      var subjects = [
+      const subjects = [
         "Русский язык",
         "Математика",
         "Информатика",
@@ -600,12 +598,12 @@
         "Основы исследовательской проектной деятельности"
       ];
 
-      var monthsRu = [
+      const monthsRu = [
         "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
       ];
 
-      var state = {
+      let state = {
         updatedAt: 0,
         attendance: {},
         duty: [0, 1],
@@ -619,156 +617,124 @@
       };
 
       try {
-        var savedLocal = localStorage.getItem(LOCAL_KEY);
-        if (savedLocal) {
-          var parsed = JSON.parse(savedLocal);
+        const cached = localStorage.getItem(LOCAL_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
           if (parsed && typeof parsed === "object") {
-            state.updatedAt = parsed.updatedAt || 0;
-            if (parsed.attendance) state.attendance = parsed.attendance;
-            if (Array.isArray(parsed.duty)) state.duty = parsed.duty;
-            if (Array.isArray(parsed.announcements) && parsed.announcements.length > 0) state.announcements = parsed.announcements;
+            state = Object.assign(state, parsed);
           }
         }
       } catch (e) {}
 
-      var isAdmin = sessionStorage.getItem("pb17_admin") === "1";
-      var selectedDate = new Date();
-      var viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-      var selectedSubject = subjects[0];
-      var isSaving = false;
+      let isAdmin = sessionStorage.getItem("pb17_admin") === "1";
+      let selectedDate = new Date();
+      let viewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      let selectedSubject = subjects[0];
+      let isSaving = false;
 
-      var syncStatus = document.getElementById("syncStatus");
-      var manualSyncBtn = document.getElementById("manualSyncBtn");
+      const syncStatus = document.getElementById("syncStatus");
 
       function updateAdminUI() {
         document.body.classList.toggle("is-admin", isAdmin);
-        var authBtn = document.getElementById("authBtn");
+        const authBtn = document.getElementById("authBtn");
         authBtn.textContent = isAdmin ? "🔓 Режим старосты (Выйти)" : "🔒 Войти как староста";
         document.getElementById("dutyHint").textContent = isAdmin
           ? "Нажмите на фамилию, чтобы назначить или снять дежурного"
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      function applyIncomingData(d) {
-        if (!d || typeof d !== "object") return false;
-        var remoteTime = d.updatedAt || 0;
-        if (remoteTime >= state.updatedAt || state.updatedAt === 0) {
-          state.updatedAt = remoteTime;
-          if (d.attendance) state.attendance = d.attendance;
-          if (Array.isArray(d.duty)) state.duty = d.duty;
-          if (Array.isArray(d.announcements) && d.announcements.length > 0) state.announcements = d.announcements;
-          try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
-          return true;
-        }
-        return false;
-      }
-
-      function fetchWithTimeout(url, options, ms) {
-        return new Promise(function (resolve, reject) {
-          var timer = setTimeout(function () { reject(new Error("Timeout")); }, ms || 5000);
-          fetch(url, options).then(function (res) {
-            clearTimeout(timer);
-            resolve(res);
-          }).catch(function (err) {
-            clearTimeout(timer);
-            reject(err);
-          });
-        });
-      }
-
-      async function loadFromCloud(forceSpin) {
-        if (isSaving) return;
-        if (forceSpin) manualSyncBtn.classList.add("spinning");
-        var stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-        var loaded = false;
-
-        // 1. Supabase с анти-кэш параметром (работает в MAX и iOS Safari без кэша)
+      function saveLocal() {
         try {
-          var sbUrl = SUPABASE_URL + "/rest/v1/journal?id=eq.main&select=data&nocache=" + stamp;
-          var sbRes = await fetchWithTimeout(sbUrl, {
-            method: "GET",
-            cache: "no-store",
-            headers: {
-              "apikey": SUPABASE_KEY,
-              "Cache-Control": "no-cache, no-store, must-revalidate",
-              "Pragma": "no-cache"
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function loadFromCloud(forceUser) {
+        if (isSaving && !forceUser) return;
+        if (forceUser) {
+          syncStatus.textContent = "⏳ Проверка облака...";
+        }
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", CLOUD_ENDPOINT, true);
+        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+        xhr.timeout = 8000;
+
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          if (xhr.status >= 200 && xhr.status < 300) {
+            const raw = (xhr.responseText || "").trim();
+            if (raw && raw.charAt(0) === "{") {
+              try {
+                const remote = JSON.parse(raw);
+                const remoteTime = Number(remote.updatedAt || 0);
+                if (remoteTime >= Number(state.updatedAt || 0)) {
+                  if (remote.attendance) state.attendance = remote.attendance;
+                  if (Array.isArray(remote.duty)) state.duty = remote.duty;
+                  if (Array.isArray(remote.announcements) && remote.announcements.length > 0) {
+                    state.announcements = remote.announcements;
+                  }
+                  state.updatedAt = remoteTime;
+                  saveLocal();
+                  renderAll();
+                }
+              } catch (e) {}
             }
-          }, 4500);
-          if (sbRes.ok) {
-            var rows = await sbRes.json();
-            if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
-              applyIncomingData(rows[0].data);
-            }
-            loaded = true;
+            syncStatus.textContent = "🟢 Онлайн-синхронизация";
+          } else {
+            syncStatus.textContent = "🟡 Локальный режим";
           }
-        } catch (e1) {}
+        };
 
-        // 2. Резервный KVDB если первый сервер недоступен
-        if (!loaded) {
-          try {
-            var kvRes = await fetchWithTimeout(KV_URL, {
-              method: "GET",
-              cache: "no-store"
-            }, 4500);
-            if (kvRes.ok) {
-              var txt = await kvRes.text();
-              if (txt && txt.trim().charAt(0) === "{") {
-                applyIncomingData(JSON.parse(txt));
-              }
-              loaded = true;
-            } else if (kvRes.status === 404) {
-              loaded = true;
-            }
-          } catch (e2) {}
-        }
+        xhr.onerror = function () {
+          syncStatus.textContent = "🟡 Локальный режим";
+        };
 
-        if (loaded) {
-          syncStatus.textContent = "🟢 Онлайн-синхронизация";
-          renderAll();
-        } else {
-          syncStatus.textContent = "🟡 Сохранено локально";
-        }
-        setTimeout(function () { manualSyncBtn.classList.remove("spinning"); }, 400);
+        xhr.ontimeout = function () {
+          syncStatus.textContent = "🟡 Медленная сеть";
+        };
+
+        xhr.send("");
       }
 
-      async function saveToCloud() {
-        isSaving = true;
+      function saveToCloud() {
         state.updatedAt = Date.now();
-        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
+        saveLocal();
+        isSaving = true;
         syncStatus.textContent = "⏳ Сохранение в облако...";
-        var saved = false;
 
-        // 1. Сохранение в Supabase (POST upsert с prefer resolution=merge-duplicates)
-        try {
-          var sbSaveUrl = SUPABASE_URL + "/rest/v1/journal?on_conflict=id";
-          var sbRes = await fetchWithTimeout(sbSaveUrl, {
-            method: "POST",
-            cache: "no-store",
-            headers: {
-              "apikey": SUPABASE_KEY,
-              "Content-Type": "application/json",
-              "Prefer": "resolution=merge-duplicates,return=minimal"
-            },
-            body: JSON.stringify({ id: "main", data: state })
-          }, 5000);
-          if (sbRes.ok) saved = true;
-        } catch (e1) {}
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", CLOUD_ENDPOINT, true);
+        xhr.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
+        xhr.timeout = 8000;
 
-        // 2. Дублирование в KVDB для надежности
-        try {
-          var kvRes = await fetchWithTimeout(KV_URL, {
-            method: "POST",
-            cache: "no-store",
-            body: JSON.stringify(state)
-          }, 5000);
-          if (kvRes.ok) saved = true;
-        } catch (e2) {}
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          isSaving = false;
+          if (xhr.status >= 200 && xhr.status < 300) {
+            syncStatus.textContent = "🟢 Сохранено в облаке";
+            setTimeout(function () {
+              if (!isSaving) syncStatus.textContent = "🟢 Онлайн-синхронизация";
+            }, 1500);
+          } else {
+            syncStatus.textContent = "🟡 Ошибка сети (сохранено локально)";
+          }
+        };
 
-        syncStatus.textContent = saved ? "🟢 Онлайн-синхронизация" : "🟡 Сохранено локально";
-        isSaving = false;
+        xhr.onerror = function () {
+          isSaving = false;
+          syncStatus.textContent = "🟡 Ошибка сети (сохранено локально)";
+        };
+
+        xhr.ontimeout = function () {
+          isSaving = false;
+          syncStatus.textContent = "🟡 Таймаут сети";
+        };
+
+        xhr.send(JSON.stringify(state));
       }
 
-      manualSyncBtn.addEventListener("click", function () {
+      document.getElementById("manualRefreshBtn").addEventListener("click", function () {
         loadFromCloud(true);
       });
 
@@ -791,17 +757,18 @@
       }
 
       function getCurrentStatuses() {
-        var key = getRecordKey();
+        const key = getRecordKey();
         if (!state.attendance[key]) {
           state.attendance[key] = new Array(students.length).fill(0);
         }
         return state.attendance[key];
       }
 
-      var authBtn = document.getElementById("authBtn");
-      var pinModal = document.getElementById("pinModal");
-      var pinInput = document.getElementById("pinInput");
-      var pinError = document.getElementById("pinError");
+      // Авторизация старосты
+      const authBtn = document.getElementById("authBtn");
+      const pinModal = document.getElementById("pinModal");
+      const pinInput = document.getElementById("pinInput");
+      const pinError = document.getElementById("pinError");
 
       authBtn.addEventListener("click", function () {
         if (isAdmin) {
@@ -836,9 +803,10 @@
       document.getElementById("submitPinBtn").addEventListener("click", checkPin);
       pinInput.addEventListener("keydown", function (e) { if (e.key === "Enter") checkPin(); });
 
-      var toggleFormBtn = document.getElementById("toggleFormBtn");
-      var announcementForm = document.getElementById("announcementForm");
-      var announcementsList = document.getElementById("announcementsList");
+      // Объявления
+      const toggleFormBtn = document.getElementById("toggleFormBtn");
+      const announcementForm = document.getElementById("announcementForm");
+      const announcementsList = document.getElementById("announcementsList");
 
       toggleFormBtn.addEventListener("click", function () {
         announcementForm.classList.toggle("open");
@@ -850,8 +818,8 @@
 
       document.getElementById("publishAnnBtn").addEventListener("click", function () {
         if (!isAdmin) return;
-        var title = document.getElementById("annTitle").value.trim();
-        var text = document.getElementById("annText").value.trim();
+        const title = document.getElementById("annTitle").value.trim();
+        const text = document.getElementById("annText").value.trim();
         if (!title && !text) return;
         state.announcements.unshift({
           id: Date.now(),
@@ -868,18 +836,19 @@
       function renderAnnouncements() {
         announcementsList.innerHTML = "";
         state.announcements.forEach(function (item) {
-          var div = document.createElement("div");
+          const div = document.createElement("div");
           div.className = "announcement-item";
 
-          var textWrap = document.createElement("div");
-          var h3 = document.createElement("h3");
-          h3.textContent = item.title;
-          var p = document.createElement("p");
-          p.textContent = item.text;
-          textWrap.appendChild(h3);
-          textWrap.appendChild(p);
+          const contentDiv = document.createElement("div");
+          const h3 = document.createElement("h3");
+          h3.textContent = item.title || "";
+          const p = document.createElement("p");
+          p.textContent = item.text || "";
+          contentDiv.appendChild(h3);
+          contentDiv.appendChild(p);
+          div.appendChild(contentDiv);
 
-          var delBtn = document.createElement("button");
+          const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "btn-ghost staff-only";
           delBtn.style.padding = "5px 10px";
@@ -891,30 +860,30 @@
             renderAnnouncements();
             saveToCloud();
           });
-
-          div.appendChild(textWrap);
           div.appendChild(delBtn);
+
           announcementsList.appendChild(div);
         });
       }
 
-      var dutyToggle = document.getElementById("dutyToggle");
-      var dutyBody = document.getElementById("dutyBody");
-      var dutyGrid = document.getElementById("dutyGrid");
-      var dutyHeaderTitle = document.getElementById("dutyHeaderTitle");
+      // Дежурство
+      const dutyToggle = document.getElementById("dutyToggle");
+      const dutyBody = document.getElementById("dutyBody");
+      const dutyGrid = document.getElementById("dutyGrid");
+      const dutyHeaderTitle = document.getElementById("dutyHeaderTitle");
 
       dutyToggle.addEventListener("click", function () {
-        var opened = dutyBody.classList.toggle("open");
+        const opened = dutyBody.classList.toggle("open");
         dutyToggle.classList.toggle("active", opened);
       });
 
       function renderDuty() {
-        var names = state.duty.map(function (i) { return students[i]; }).filter(Boolean);
+        const names = state.duty.map(function (i) { return students[i]; }).filter(Boolean);
         dutyHeaderTitle.textContent = "🧹 Дежурство по группе: " + (names.length ? names.join(", ") : "не выбраны");
 
         dutyGrid.innerHTML = "";
         students.forEach(function (surname, idx) {
-          var btn = document.createElement("div");
+          const btn = document.createElement("div");
           btn.className = "duty-chip" + (state.duty.includes(idx) ? " active" : "");
           btn.textContent = (idx + 1) + ". " + surname;
           btn.addEventListener("click", function () {
@@ -933,85 +902,84 @@
 
       document.getElementById("nextDutyBtn").addEventListener("click", function () {
         if (!isAdmin) return;
-        var last = state.duty.length ? Math.max.apply(null, state.duty) : -1;
-        var next1 = (last + 1) % students.length;
-        var next2 = (last + 2) % students.length;
+        const last = state.duty.length ? Math.max.apply(null, state.duty) : -1;
+        const next1 = (last + 1) % students.length;
+        const next2 = (last + 2) % students.length;
         state.duty = [next1, next2];
         renderDuty();
         saveToCloud();
       });
 
       document.getElementById("copyDutyBtn").addEventListener("click", function () {
-        var names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
-        var text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):\n" + (names.length ? names.join("\n") : "Не назначены");
+        const names = state.duty.map(function (i) { return (i + 1) + ". " + students[i]; });
+        const text = "Дежурные группы ПБ-17 (" + formatDate(selectedDate) + "):\n" + (names.length ? names.join("\n") : "Не назначены");
         if (navigator.clipboard) navigator.clipboard.writeText(text);
-        var btn = document.getElementById("copyDutyBtn");
+        const btn = document.getElementById("copyDutyBtn");
         btn.textContent = "✓ Скопировано!";
         setTimeout(function () { btn.textContent = "📋 Скопировать дежурных"; }, 1600);
       });
 
-      var attendanceToggle = document.getElementById("attendanceToggle");
-      var attendanceBody = document.getElementById("attendanceBody");
+      // Журнал посещаемости
+      const attendanceToggle = document.getElementById("attendanceToggle");
+      const attendanceBody = document.getElementById("attendanceBody");
 
       attendanceToggle.addEventListener("click", function () {
-        var opened = attendanceBody.classList.toggle("open");
+        const opened = attendanceBody.classList.toggle("open");
         attendanceToggle.classList.toggle("active", opened);
       });
 
-      var dateTrigger = document.getElementById("dateTrigger");
-      var calendarMenu = document.getElementById("calendarMenu");
-      var selectedDateText = document.getElementById("selectedDateText");
-      var calMonthTitle = document.getElementById("calMonthTitle");
-      var calDays = document.getElementById("calDays");
+      const dateTrigger = document.getElementById("dateTrigger");
+      const calendarMenu = document.getElementById("calendarMenu");
+      const selectedDateText = document.getElementById("selectedDateText");
+      const calMonthTitle = document.getElementById("calMonthTitle");
+      const calDays = document.getElementById("calDays");
 
       selectedDateText.textContent = formatDate(selectedDate);
 
       function renderCalendar() {
-        var year = viewDate.getFullYear();
-        var month = viewDate.getMonth();
+        const year = viewDate.getFullYear();
+        const month = viewDate.getMonth();
         calMonthTitle.textContent = monthsRu[month] + " " + year;
         calDays.innerHTML = "";
 
-        var firstDay = new Date(year, month, 1);
-        var startWeekday = firstDay.getDay() - 1;
+        const firstDay = new Date(year, month, 1);
+        let startWeekday = firstDay.getDay() - 1;
         if (startWeekday < 0) startWeekday = 6;
 
-        var daysInMonth = new Date(year, month + 1, 0).getDate();
-        var daysInPrevMonth = new Date(year, month, 0).getDate();
-        var today = new Date();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const daysInPrevMonth = new Date(year, month, 0).getDate();
+        const today = new Date();
 
-        for (var i = startWeekday - 1; i >= 0; i--) {
-          var cellPrev = document.createElement("div");
-          cellPrev.className = "cal-day other-month";
-          cellPrev.textContent = daysInPrevMonth - i;
-          calDays.appendChild(cellPrev);
+        for (let i = startWeekday - 1; i >= 0; i--) {
+          const cell = document.createElement("div");
+          cell.className = "cal-day other-month";
+          cell.textContent = daysInPrevMonth - i;
+          calDays.appendChild(cell);
         }
 
-        for (var day = 1; day <= daysInMonth; day++) {
-          (function (dNum) {
-            var cell = document.createElement("div");
-            cell.className = "cal-day";
-            cell.textContent = dNum;
-            if (dNum === today.getDate() && month === today.getMonth() && year === today.getFullYear()) cell.classList.add("today");
-            if (dNum === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear()) cell.classList.add("selected");
+        for (let day = 1; day <= daysInMonth; day++) {
+          const cell = document.createElement("div");
+          cell.className = "cal-day";
+          cell.textContent = day;
+          if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) cell.classList.add("today");
+          if (day === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear()) cell.classList.add("selected");
 
-            cell.addEventListener("click", function (e) {
-              e.stopPropagation();
-              selectedDate = new Date(year, month, dNum);
-              selectedDateText.textContent = formatDate(selectedDate);
-              calendarMenu.classList.remove("open");
-              renderCalendar();
-              renderTable();
-            });
-            calDays.appendChild(cell);
-          })(day);
+          cell.addEventListener("click", function (e) {
+            e.stopPropagation();
+            selectedDate = new Date(year, month, day);
+            selectedDateText.textContent = formatDate(selectedDate);
+            calendarMenu.classList.remove("open");
+            renderCalendar();
+            renderTable();
+          });
+          calDays.appendChild(cell);
         }
       }
 
       dateTrigger.addEventListener("click", function (e) {
         e.stopPropagation();
         subjectMenu.classList.remove("open");
-        var opened = calendarMenu.classList.toggle("open");
+        const opened = calendarMenu.classList.toggle("open");
         if (opened) renderCalendar();
       });
 
@@ -1027,14 +995,14 @@
         renderCalendar();
       });
 
-      var subjectTrigger = document.getElementById("subjectTrigger");
-      var subjectMenu = document.getElementById("subjectMenu");
-      var selectedSubjectText = document.getElementById("selectedSubjectText");
+      const subjectTrigger = document.getElementById("subjectTrigger");
+      const subjectMenu = document.getElementById("subjectMenu");
+      const selectedSubjectText = document.getElementById("selectedSubjectText");
 
       function renderSubjects() {
         subjectMenu.innerHTML = "";
         subjects.forEach(function (subj) {
-          var item = document.createElement("div");
+          const item = document.createElement("div");
           item.className = "subject-option" + (subj === selectedSubject ? " selected" : "");
           item.textContent = subj;
           item.addEventListener("click", function (e) {
@@ -1060,38 +1028,38 @@
         subjectMenu.classList.remove("open");
       });
 
-      var studentsTableBody = document.getElementById("studentsTableBody");
-      var statusLabels = [
+      const studentsTableBody = document.getElementById("studentsTableBody");
+      const statusLabels = [
         { text: "✓ Присутствует", cls: "status-present" },
         { text: "✕ Н (не был)", cls: "status-absent" },
         { text: "! У (уваж.)", cls: "status-excused" }
       ];
 
       function renderTable() {
-        var statuses = getCurrentStatuses();
+        const statuses = getCurrentStatuses();
         studentsTableBody.innerHTML = "";
-        var p = 0, a = 0, u = 0;
+        let p = 0, a = 0, u = 0;
 
         students.forEach(function (surname, idx) {
-          var st = statuses[idx] || 0;
+          const st = statuses[idx] || 0;
           if (st === 0) p++;
           else if (st === 1) a++;
           else u++;
 
-          var tr = document.createElement("tr");
+          const tr = document.createElement("tr");
 
-          var tdNum = document.createElement("td");
+          const tdNum = document.createElement("td");
           tdNum.className = "col-num";
           tdNum.textContent = (idx + 1) + ".";
 
-          var tdName = document.createElement("td");
+          const tdName = document.createElement("td");
           tdName.className = "col-name";
           tdName.textContent = surname;
 
-          var tdStatus = document.createElement("td");
+          const tdStatus = document.createElement("td");
           tdStatus.className = "col-status";
 
-          var badge = document.createElement("span");
+          const badge = document.createElement("span");
           badge.className = "status-badge " + statusLabels[st].cls;
           badge.textContent = statusLabels[st].text;
           tdStatus.appendChild(badge);
@@ -1124,15 +1092,15 @@
       });
 
       document.getElementById("copyReportBtn").addEventListener("click", function () {
-        var statuses = getCurrentStatuses();
-        var absentList = [];
-        var excusedList = [];
+        const statuses = getCurrentStatuses();
+        const absentList = [];
+        const excusedList = [];
         students.forEach(function (surname, idx) {
           if (statuses[idx] === 1) absentList.push((idx + 1) + ". " + surname);
           if (statuses[idx] === 2) excusedList.push((idx + 1) + ". " + surname);
         });
-        var presentCount = students.length - absentList.length - excusedList.length;
-        var report = [
+        const presentCount = students.length - absentList.length - excusedList.length;
+        const report = [
           "Группа ПБ-17 | Дата: " + formatDate(selectedDate),
           "Дисциплина: " + selectedSubject,
           "Присутствуют: " + presentCount + " из " + students.length,
@@ -1141,7 +1109,7 @@
         ].join("\n");
 
         if (navigator.clipboard) navigator.clipboard.writeText(report);
-        var btn = document.getElementById("copyReportBtn");
+        const btn = document.getElementById("copyReportBtn");
         btn.textContent = "✓ Отчет скопирован!";
         setTimeout(function () { btn.textContent = "📋 Скопировать отчет"; }, 1600);
       });
@@ -1153,11 +1121,11 @@
       }
 
       document.addEventListener("click", function (e) {
-        for (var i = 0; i < 7; i++) {
-          var spark = document.createElement("div");
+        for (let i = 0; i < 7; i++) {
+          const spark = document.createElement("div");
           spark.className = "spark";
-          var angle = (Math.PI * 2 * i) / 7;
-          var dist = 24 + Math.random() * 24;
+          const angle = (Math.PI * 2 * i) / 7;
+          const dist = 24 + Math.random() * 24;
           spark.style.left = e.clientX + "px";
           spark.style.top = e.clientY + "px";
           spark.style.setProperty("--dx", Math.cos(angle) * dist + "px");
@@ -1167,15 +1135,15 @@
         }
       });
 
-      var canvas = document.getElementById("starfield");
-      var ctx = canvas.getContext("2d");
-      var stars = [];
+      const canvas = document.getElementById("starfield");
+      const ctx = canvas.getContext("2d");
+      let stars = [];
 
       function initStars() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
         stars = [];
-        for (var i = 0; i < 110; i++) {
+        for (let i = 0; i < 110; i++) {
           stars.push({
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height,
@@ -1207,7 +1175,7 @@
       renderCalendar();
       renderAll();
       loadFromCloud(false);
-      setInterval(function () { loadFromCloud(false); }, 3000);
+      setInterval(function () { loadFromCloud(false); }, 4000);
     })();
   </script>
 </body>

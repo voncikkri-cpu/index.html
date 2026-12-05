@@ -10,7 +10,7 @@
   <style>
     :root {
       --bg-deep: #05020d;
-      --bg-card: rgba(18, 10, 36, 0.82);
+      --bg-card: rgba(18, 10, 36, 0.84);
       --border-neon: rgba(168, 85, 247, 0.35);
       --border-bright: rgba(192, 132, 252, 0.75);
       --purple-main: #9333ea;
@@ -88,7 +88,7 @@
       gap: 8px;
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(15, 8, 32, 0.85);
+      background: rgba(15, 8, 32, 0.88);
       border: 1px solid var(--border-neon);
       font-size: 13px;
       font-weight: 600;
@@ -96,7 +96,7 @@
     }
 
     .btn-refresh {
-      background: rgba(147, 51, 234, 0.22);
+      background: rgba(147, 51, 234, 0.24);
       border: 1px solid var(--border-neon);
       color: #fff;
       width: 32px;
@@ -574,7 +574,7 @@
 
   <script>
     (function () {
-      const CLOUD_URL = "https://kvdb.io/A2x9kLmPqR7vBnM4zXwQ8p/pb17_journal_v3";
+      const CLOUD_URL = "https://kvdb.io";
       const ADMIN_PIN = "22021981";
       const LOCAL_KEY = "pb17_journal_cache_v3";
 
@@ -651,66 +651,73 @@
           : "Актуальный список дежурных (редактирование доступно старосте)";
       }
 
-      async function loadFromCloud(forceRender) {
+      function loadFromCloud(forceRender) {
         if (isSaving) return;
-        try {
-          const res = await fetch(CLOUD_URL, {
-            method: "GET",
-            cache: "no-store",
-            headers: {
-              "Cache-Control": "no-cache, no-store, must-revalidate",
-              "Pragma": "no-cache"
-            }
-          });
-          if (res.status === 404) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", CLOUD_URL, true);
+        xhr.setRequestHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        xhr.setRequestHeader("Pragma", "no-cache");
+        xhr.setRequestHeader("Expires", "0");
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          if (xhr.status === 404) {
             syncStatus.textContent = "🟢 Онлайн-синхронизация";
             return;
           }
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const text = await res.text();
-          if (text) {
-            const remote = JSON.parse(text);
-            if (remote && typeof remote === "object") {
-              if (!remote.updatedAt || remote.updatedAt >= (state.updatedAt || 0) || forceRender) {
-                if (remote.attendance) state.attendance = remote.attendance;
-                if (Array.isArray(remote.duty)) state.duty = remote.duty;
-                if (Array.isArray(remote.announcements) && remote.announcements.length > 0) {
-                  state.announcements = remote.announcements;
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              if (xhr.responseText) {
+                const remote = JSON.parse(xhr.responseText);
+                if (remote && typeof remote === "object") {
+                  if (!remote.updatedAt || remote.updatedAt >= (state.updatedAt || 0) || forceRender) {
+                    if (remote.attendance) state.attendance = remote.attendance;
+                    if (Array.isArray(remote.duty)) state.duty = remote.duty;
+                    if (Array.isArray(remote.announcements) && remote.announcements.length > 0) {
+                      state.announcements = remote.announcements;
+                    }
+                    if (remote.updatedAt) state.updatedAt = remote.updatedAt;
+                    saveLocal();
+                    renderAll();
+                  }
                 }
-                if (remote.updatedAt) state.updatedAt = remote.updatedAt;
-                saveLocal();
-                renderAll();
               }
+              syncStatus.textContent = "🟢 Онлайн-синхронизация";
+            } catch (e) {
+              syncStatus.textContent = "🟡 Ошибка чтения данных";
             }
+          } else {
+            syncStatus.textContent = "🟡 Локальный режим";
           }
-          syncStatus.textContent = "🟢 Онлайн-синхронизация";
-        } catch (err) {
+        };
+        xhr.onerror = function () {
           syncStatus.textContent = "🟡 Локальный режим";
-        }
+        };
+        xhr.send();
       }
 
-      async function saveToCloud() {
+      function saveToCloud() {
         state.updatedAt = Date.now();
         saveLocal();
         isSaving = true;
-        syncStatus.textContent = "⏳ Сохранение...";
-        try {
-          const res = await fetch(CLOUD_URL, {
-            method: "POST",
-            cache: "no-store",
-            headers: {
-              "Content-Type": "text/plain;charset=UTF-8",
-              "Cache-Control": "no-cache, no-store, must-revalidate"
-            },
-            body: JSON.stringify(state)
-          });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          syncStatus.textContent = "🟢 Онлайн-синхронизация";
-        } catch (err) {
-          syncStatus.textContent = "🟡 Сохранено локально";
-        } finally {
+        syncStatus.textContent = "⏳ Сохранение в облако...";
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", CLOUD_URL, true);
+        xhr.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
+        xhr.setRequestHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
           isSaving = false;
-        }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            syncStatus.textContent = "🟢 Онлайн-синхронизация";
+          } else {
+            syncStatus.textContent = "🟡 Сохранено локально";
+          }
+        };
+        xhr.onerror = function () {
+          isSaving = false;
+          syncStatus.textContent = "🟡 Сохранено локально";
+        };
+        xhr.send(JSON.stringify(state));
       }
 
       document.getElementById("manualSyncBtn").addEventListener("click", function () {
@@ -1147,7 +1154,7 @@
       renderCalendar();
       renderAll();
       loadFromCloud(true);
-      setInterval(function () { loadFromCloud(false); }, 4000);
+      setInterval(function () { loadFromCloud(false); }, 3500);
     })();
   </script>
 </body>
